@@ -595,6 +595,8 @@ export default function CourseCheckoutModal({
     setCreatedOrder(created);
   };
 
+  if (!isOpen || (!course && !bundle)) return null;
+
   const firstCourseHref = `/courses/${
     bundleCourseIds && bundleCourseIds[0]
       ? bundleCourseIds[0]
@@ -603,14 +605,14 @@ export default function CourseCheckoutModal({
 
   return (
     <div
-      className="academy-modal-backdrop"
+      className="academy-modal-backdrop checkout-route-backdrop"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="academy-modal checkout-modal"
+        className="academy-modal checkout-modal checkout-route-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-modal-title"
