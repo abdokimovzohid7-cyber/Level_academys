@@ -125,6 +125,11 @@ function LoginContent() {
       setIsSubmitting(true);
       try {
         const firebaseUser = await signInPortalEmail(identifier.trim(), password);
+        if (!firebaseUser.emailVerified) {
+          setErrorMsg("Emailingiz hali tasdiqlanmagan. Pochtangizdagi LEVEL Academy havolasini ochib, keyin qayta kiring.");
+          setIsSubmitting(false);
+          return;
+        }
         const portalUser = await upsertFirebaseUserProfile(firebaseUser);
         savePortalUser(portalUser);
         await syncPublicCatalogFromFirestore();
