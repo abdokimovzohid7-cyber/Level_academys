@@ -14094,3 +14094,10 @@ html[data-theme="dark"] .enroll-form-premium .enroll-field input,html[data-theme
   .checkout-route-modal .checkout-modal-header { padding: 14px 16px; }
   .checkout-route-modal .checkout-modal-body { padding: 16px; gap: 14px; }
 }
+
+.checkout-route-modal { height: 100dvh; }
+.checkout-route-modal .checkout-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.checkout-route-fallback { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--paper, #f7fbff); color: var(--ink, #152b43); }
+.checkout-route-fallback-card { width: min(100%, 520px); padding: clamp(24px, 5vw, 44px); border: 1px solid var(--line, #dceaf3); border-radius: 24px; background: #fff; box-shadow: 0 24px 70px rgba(30, 80, 110, .10); }
+.checkout-route-fallback-card h1 { margin: 12px 0; font: 800 clamp(24px, 4vw, 34px)/1.15 'Manrope', sans-serif; }
+.checkout-route-fallback-card p { margin: 0 0 24px; color: var(--muted, #6f879c); line-height: 1.7; }
