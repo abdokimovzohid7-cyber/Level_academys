@@ -1,0 +1,157 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  claimInitialAdminCredentials,
+  getAdminAuthStatus,
+  signAdminToken,
+  verifyAdminCredentials,
+  verifyAdminToken,
+} from "@/lib/admin-auth";
+
+const ADMIN_COOKIE_NAME = "level_admin_session";
+
+function isHttpsRequest(request: NextRequest): boolean {
+  const proto = request.headers.get("x-forwarded-proto") ?? "";
+  return proto.split(",")[0]?.trim() === "https" || request.nextUrl.protocol === "https:";
+}
+
+function attachAdminSessionCookie(
+  request: NextRequest,
+  response: NextResponse,
+  token: string,
+) {
+  const secure = isHttpsRequest(request);
+  response.cookies.set(ADMIN_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? "none" : "lax",
+    partitioned: secure,
+    path: "/",
+    maxAge: 60 * 60 * 12,
+  });
+}
+
+function clearAdminSessionCookie(request: NextRequest, response: NextResponse) {
+  const secure = isHttpsRequest(request);
+  response.cookies.set(ADMIN_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? "none" : "lax",
+    partitioned: secure,
+    path: "/",
+    maxAge: 0,
+  });
+}
+
+function readAdminToken(request: NextRequest): string | null {
+  const authHeader = request.headers.get("authorization") ?? "";
+  if (authHeader.startsWith("Bearer ")) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer.length > 0) return bearer;
+  }
+  const cookieToken = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  return cookieToken && cookieToken.length > 0 ? cookieToken : null;
+}
+
+export async function GET(request: NextRequest) {
+  const token = readAdminToken(request);
+  const checked = token ? verifyAdminToken(token) : { valid: false };
+
+  if (
+    request.nextUrl.searchParams.get("session") === "1" ||
+    (request.headers.get("authorization") ?? "").startsWith("Bearer ")
+  ) {
+    if (!checked.valid) {
+      return NextResponse.json({ authenticated: false }, { status: 401 });
+    }
+    return NextResponse.json({
+      authenticated: true,
+      login: checked.login,
+    });
+  }
+
+  return NextResponse.json({
+    ...getAdminAuthStatus(),
+    authenticated: checked.valid,
+  });
+}
+
+export async function POST(request: NextRequest) {
+  let body: Record<string, unknown>;
+  try {
+    const raw = await request.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return NextResponse.json({ error: "Notöğri sörav formati." }, { status: 400 });
+    }
+    body = raw as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Yaroqsiz JSON ma’lumot." }, { status: 400 });
+  }
+
+  const action = typeof body.action === "string" ? body.action : "verify";
+  const login = typeof body.login === "string" ? body.login : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (login.trim().length < 2 || login.trim().length > 80) {
+    return NextResponse.json(
+      { error: "Admin loginni töğri kiriting." },
+      { status: 400 },
+    );
+  }
+  if (password.length < 4 || password.length > 128) {
+    return NextResponse.json(
+      { error: "Parol uzunligi notöğri." },
+      { status: 400 },
+    );
+  }
+
+  if (action === "claim") {
+    const claimed = claimInitialAdminCredentials(login, password);
+    if (!claimed.ok) {
+      return NextResponse.json({ error: claimed.error }, { status: 409 });
+    }
+    const token = signAdminToken(claimed.displayLogin);
+    const response = NextResponse.json({
+      ok: true,
+      displayLogin: claimed.displayLogin,
+    });
+    attachAdminSessionCookie(request, response, token);
+    return response;
+  }
+
+  const verified = verifyAdminCredentials(login, password);
+  if (!verified.ok) {
+    return NextResponse.json({ error: verified.error }, { status: 401 });
+  }
+
+  const token = signAdminToken(verified.displayLogin);
+  const response = NextResponse.json({
+    ok: true,
+    displayLogin: verified.displayLogin,
+  });
+  attachAdminSessionCookie(request, response, token);
+  return response;
+}
+
+export async function DELETE(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const expectedHost =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const requestedWith = request.headers.get("x-requested-with");
+
+  if (origin && expectedHost) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost !== expectedHost) {
+        return NextResponse.json({ error: "Ruxsat etilmagan manba." }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ error: "Notöğri Origin sarlavhasi." }, { status: 403 });
+    }
+  } else if (requestedWith !== "fetch") {
+    return NextResponse.json({ error: "CSRF tekşiruvi muvaffaqiyatsiz." }, { status: 403 });
+  }
+
+  const response = NextResponse.json({ ok: true });
+  clearAdminSessionCookie(request, response);
+  return response;
+}
