@@ -130,7 +130,25 @@ function LoginContent() {
           setIsSubmitting(false);
           return;
         }
-        const portalUser = await upsertFirebaseUserProfile(firebaseUser);
+        let pendingProfile: { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string } | null = null;
+        try {
+          const rawPending = window.localStorage.getItem("level-academy-pending-profile");
+          if (rawPending) {
+            const parsed = JSON.parse(rawPending) as typeof pendingProfile;
+            if (parsed?.email?.toLowerCase() === (firebaseUser.email ?? "").toLowerCase()) {
+              pendingProfile = parsed;
+            }
+          }
+        } catch {
+          pendingProfile = null;
+        }
+        const portalUser = await upsertFirebaseUserProfile(firebaseUser, pendingProfile ? {
+          name: pendingProfile.name,
+          contact: pendingProfile.contact,
+          courseId: pendingProfile.courseId,
+          referredByCode: pendingProfile.referredByCode,
+        } : undefined);
+        if (pendingProfile) window.localStorage.removeItem("level-academy-pending-profile");
         savePortalUser(portalUser);
         await syncPublicCatalogFromFirestore();
         router.push("/profile");
