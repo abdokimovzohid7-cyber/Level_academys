@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import AuthPromoShowcase from "@/app/components/AuthPromoShowcase";
 import { useStickyHeaderScrolled } from "@/app/components/HeaderProfileMenu";
-import { authenticatePortalAccount, savePortalUser } from "@/lib/academy-data";
+import { savePortalUser } from "@/lib/academy-data";
 import { isGoogleAdminEmail, signInPortalEmail, signInWithGooglePopup } from "@/lib/firebase-client";
 import {
   syncAllCatalogToFirestore,
@@ -134,7 +134,7 @@ function LoginContent() {
         try {
           const rawPending = window.localStorage.getItem("level-academy-pending-profile");
           if (rawPending) {
-            const parsed = JSON.parse(rawPending) as typeof pendingProfile;
+            const parsed = JSON.parse(rawPending) as { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string };
             if (parsed?.email?.toLowerCase() === (firebaseUser.email ?? "").toLowerCase()) {
               pendingProfile = parsed;
             }
