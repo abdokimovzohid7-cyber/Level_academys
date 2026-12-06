@@ -13992,3 +13992,64 @@ html[data-theme="dark"] .is-gift-chip {
 
 
 
+
+
+/* Guided registration and course application polish */
+.auth-register-card{gap:18px}
+.auth-stepper{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(94,171,211,.22);border-radius:16px;background:rgba(255,255,255,.62)}
+.auth-step{display:flex;align-items:center;gap:9px;min-width:0;opacity:.55;transition:opacity .25s}
+.auth-step.is-active,.auth-step.is-complete{opacity:1}
+.auth-step>span{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:#e5f4fc;color:#458eb7;font:800 11px 'Manrope';border:1px solid #cce8f7}
+.auth-step.is-active>span{background:#173b57;color:#fff;border-color:#173b57;box-shadow:0 5px 15px rgba(23,59,87,.18)}
+.auth-step.is-complete>span{background:#e5f8ef;color:#168458;border-color:#b9ebd1}
+.auth-step strong,.auth-step small{display:block;white-space:nowrap}
+.auth-step strong{font:700 10px 'Manrope';color:#214761}
+.auth-step small{font-size:9px;color:#7792a6;margin-top:3px}
+.auth-step-line{height:2px;flex:1;min-width:12px;background:#dcecf5;border-radius:9px;overflow:hidden}
+.auth-step-line i{display:block;height:100%;background:#56b5df;transition:width .3s}
+.auth-register-actions{display:flex;align-items:center;gap:10px}
+.auth-register-actions .auth-submit-btn{flex:1}
+.auth-back-step{height:48px;padding:0 15px;display:inline-flex;align-items:center;gap:7px;border:1px solid #d8eaf4;border-radius:10px;background:#fff;color:#42677f;font:700 12px 'Manrope';cursor:pointer}
+.auth-review-card{display:flex;flex-direction:column;gap:7px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#edf8ff,#fff);border:1px solid #d8edf8}
+.auth-review-card>span{font:800 9px 'Manrope';letter-spacing:.14em;color:#6ba9c9}
+.auth-review-card strong{font:800 16px 'Manrope';color:#173b57}
+.auth-review-card small{font-size:11px;color:#658198}
+.auth-review-card button{align-self:flex-start;margin-top:4px;border:0;background:transparent;color:#1682b5;font:700 11px 'Manrope';padding:4px 0;cursor:pointer}
+.auth-success-panel{min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px}
+.auth-success-mark{width:70px;height:70px;display:grid;place-items:center;border-radius:23px;background:#e7f8ef;color:#15915f;margin-bottom:22px;box-shadow:0 10px 28px rgba(21,145,95,.12)}
+.auth-success-panel h1{font:800 clamp(25px,3vw,34px) 'Manrope';color:#173b57;margin:12px 0}
+.auth-success-panel p{max-width:340px;color:#6a8498;font-size:13px;line-height:1.7}
+.auth-success-loading{width:150px;height:4px;border-radius:8px;background:#e1eff6;overflow:hidden;margin-top:18px}
+.auth-success-loading i{display:block;width:45%;height:100%;background:#56b5df;animation:auth-loading 1s ease-in-out infinite alternate}
+@keyframes auth-loading{to{transform:translateX(125%)}}
+.enroll-flow-intro{padding:5px 2px 16px}
+.enroll-flow-intro h3{font:800 clamp(23px,3vw,30px)/1.2 'Manrope';letter-spacing:-.04em;color:#173b57;margin:10px 0 7px}
+.enroll-flow-intro p{max-width:600px;color:#668198;font-size:13px;line-height:1.7;margin:0}
+.enroll-selected-course{display:flex;flex-direction:column;gap:4px;margin-top:17px;padding:15px 17px;border-radius:15px;border:1px solid #d9edf8;background:linear-gradient(110deg,#eff9ff,#fff)}
+.enroll-selected-course span,.enroll-progress-label{font:800 9px 'Manrope';letter-spacing:.12em;color:#70a8c7}
+.enroll-selected-course strong{font:800 15px 'Manrope';color:#173b57}
+.enroll-selected-course small{font-size:10px;color:#7b95a8}
+.enroll-progress-label{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #e2eef5}
+.enroll-form-premium .enroll-field input,.enroll-form-premium .enroll-field select,.enroll-form-premium .enroll-field textarea{border-radius:13px;min-height:48px;border:1px solid #d8e8f1;background:rgba(255,255,255,.92);transition:border-color .2s,box-shadow .2s}
+.enroll-form-premium .enroll-field input:focus,.enroll-form-premium .enroll-field select:focus,.enroll-form-premium .enroll-field textarea:focus{outline:0;border-color:#66b9df;box-shadow:0 0 0 4px rgba(102,185,223,.14)}
+.enroll-form-premium .enroll-actions-row .button-primary{min-height:49px;border-radius:11px}
+.enroll-form-premium button:disabled{opacity:.65;cursor:wait;transform:none}
+html[data-theme="dark"] .auth-stepper{background:rgba(10,20,34,.7);border-color:rgba(92,225,255,.18)}
+html[data-theme="dark"] .auth-step strong,html[data-theme="dark"] .auth-review-card strong,html[data-theme="dark"] .enroll-flow-intro h3,html[data-theme="dark"] .enroll-selected-course strong{color:#e9f7ff}
+html[data-theme="dark"] .auth-step>span{background:#152c42;color:#a8e5ff;border-color:rgba(92,225,255,.22)}
+html[data-theme="dark"] .auth-step.is-active>span{background:#1d7098;color:#fff}
+html[data-theme="dark"] .auth-review-card,html[data-theme="dark"] .enroll-selected-course{background:linear-gradient(135deg,rgba(16,38,57,.94),rgba(12,24,38,.9));border-color:rgba(92,225,255,.18)}
+html[data-theme="dark"] .auth-review-card small,html[data-theme="dark"] .enroll-flow-intro p,html[data-theme="dark"] .enroll-selected-course small{color:#a6c5da}
+html[data-theme="dark"] .auth-back-step{background:#13263a;border-color:rgba(92,225,255,.2);color:#b9eaff}
+html[data-theme="dark"] .enroll-form-premium .enroll-field input,html[data-theme="dark"] .enroll-form-premium .enroll-field select,html[data-theme="dark"] .enroll-form-premium .enroll-field textarea{background:#0e1d2d;border-color:rgba(92,225,255,.22);color:#eaf7ff}
+@media(max-width:640px){
+ .auth-stepper{gap:7px;padding:11px 9px}
+ .auth-step{gap:6px}
+ .auth-step>span{width:29px;height:29px;flex-basis:29px;border-radius:9px}
+ .auth-step strong{font-size:9px}
+ .auth-step small{font-size:8px}
+ .auth-register-actions{align-items:stretch}
+ .auth-back-step{padding:0 10px}
+ .enroll-flow-intro{padding-bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){.auth-step-line i,.auth-step,.auth-success-loading i{animation:none!important;transition:none!important}}
