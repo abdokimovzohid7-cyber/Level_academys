@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -44,10 +44,7 @@ import {
   usePortalAuthState,
   useStickyHeaderScrolled,
 } from "@/app/components/HeaderProfileMenu";
-import CourseCheckoutModal, {
-  CheckoutPaymentMethod,
-  PAYMENT_PROVIDERS,
-} from "@/app/components/CourseCheckoutModal";
+import { CheckoutPaymentMethod, PAYMENT_PROVIDERS } from "@/app/components/CourseCheckoutModal";
 import CourseReviewsSection from "@/app/components/CourseReviewsSection";
 import CourseForumSection from "@/app/components/CourseForumSection";
 import LessonCommentsSection from "@/app/components/LessonCommentsSection";
@@ -94,6 +91,7 @@ import {
 import { loadVideoBlob } from "@/lib/video-storage";
 
 export default function CourseLessonsPage() {
+  const router = useRouter();
   const params = useParams<{ id?: string }>();
   const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const courses = useAcademyCourses();
@@ -138,9 +136,6 @@ export default function CourseLessonsPage() {
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedSecRef = useRef<number>(0);
 
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [checkoutMethod, setCheckoutMethod] =
-    useState<CheckoutPaymentMethod | null>(null);
   const [certModalOpen, setCertModalOpen] = useState(false);
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null);
   const [issuingCert, setIssuingCert] = useState(false);
@@ -343,8 +338,8 @@ export default function CourseLessonsPage() {
   }, [course]);
 
   const openCheckout = (method: CheckoutPaymentMethod | null = null) => {
-    setCheckoutMethod(method);
-    setCheckoutOpen(true);
+    if (!course) return;
+    router.push(`/checkout?course=${course.id}${method ? `&method=${method}` : ""}`);
   };
 
   const courseProgress = useMemo(() => {
@@ -1796,13 +1791,6 @@ export default function CourseLessonsPage() {
         )}
       </div>
 
-      <CourseCheckoutModal
-        isOpen={checkoutOpen}
-        course={course}
-        user={user}
-        initialMethod={checkoutMethod}
-        onClose={() => setCheckoutOpen(false)}
-      />
 
       <CertificateCardModal
         isOpen={certModalOpen}
