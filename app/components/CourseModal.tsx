@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -16,10 +17,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import CourseCheckoutModal, {
-  CheckoutPaymentMethod,
-  PAYMENT_PROVIDERS,
-} from "@/app/components/CourseCheckoutModal";
+import { CheckoutPaymentMethod, PAYMENT_PROVIDERS } from "@/app/components/CourseCheckoutModal";
 import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 import { usePortalAuthState } from "@/app/components/HeaderProfileMenu";
 import {
@@ -49,6 +47,7 @@ export default function CourseModal({
   lessons,
   onClose,
 }: CourseModalProps) {
+  const router = useRouter();
   const courses = useAcademyCourses();
   const { user } = usePortalAuthState();
   const [selectedCourseId, setSelectedCourseId] = useState<CourseId>(initialCourse.id);
@@ -61,9 +60,6 @@ export default function CourseModal({
   const [errorMsg, setErrorMsg] = useState("");
   const [submittedRecord, setSubmittedRecord] = useState<EnrollmentRecord | null>(null);
   const [trialVideoUrl, setTrialVideoUrl] = useState("");
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [checkoutMethod, setCheckoutMethod] =
-    useState<CheckoutPaymentMethod | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -387,8 +383,7 @@ export default function CourseModal({
                         title={`${provider.name} bilan tölov qiliş`}
                         aria-label={`${provider.name} bilan tölov qiliş`}
                         onClick={() => {
-                          setCheckoutMethod(provider.id);
-                          setCheckoutOpen(true);
+                          router.push(`/checkout?course=${course.id}&method=${provider.id}`);
                         }}
                       >
                         <PaymentProviderLogo provider={provider.id} size="sm" />
@@ -403,8 +398,7 @@ export default function CourseModal({
                   type="button"
                   className="button-primary"
                   onClick={() => {
-                    setCheckoutMethod(null);
-                    setCheckoutOpen(true);
+                    router.push(`/checkout?course=${course.id}`);
                   }}
                 >
                   <ShoppingBag size={16} /> Harid qiliş · {course.oneTimePrice}
@@ -536,13 +530,6 @@ export default function CourseModal({
         </div>
       </div>
 
-      <CourseCheckoutModal
-        isOpen={checkoutOpen}
-        course={course}
-        user={user}
-        initialMethod={checkoutMethod}
-        onClose={() => setCheckoutOpen(false)}
-      />
     </div>
   );
 }
