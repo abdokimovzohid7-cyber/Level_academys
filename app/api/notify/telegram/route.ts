@@ -31,6 +31,38 @@ export async function POST(request: NextRequest) {
   const notificationType = cleanText(body.notificationType, 24);
   const { botToken, chatId } = getTelegramConfig();
 
+  if (notificationType === "enrollment") {
+    const studentName = cleanText(body.studentName, 100);
+    const studentContact = cleanText(body.studentContact, 120);
+    const courseTitle = cleanText(body.courseTitle, 120);
+    const preferredTime = cleanText(body.preferredTime, 80);
+    const note = cleanText(body.note, 400);
+    if (!studentName || !studentContact || !courseTitle) {
+      return NextResponse.json({ error: "Kurs arizasi ma’lumotlari to‘liq emas." }, { status: 400 });
+    }
+    if (!botToken || !chatId) {
+      return NextResponse.json({ ok: true, delivered: false, reason: "not_configured" });
+    }
+    const message = [
+      "🎓 YANGI KURS ARIZASI — LEVEL Academy",
+      `👤 O‘quvchi: ${studentName}`,
+      `📱 Aloqa: ${studentContact}`,
+      `📚 Kurs: ${courseTitle}`,
+      preferredTime ? `🕒 Qulay vaqt: ${preferredTime}` : "",
+      note ? `📝 Izoh: ${note}` : "",
+    ].filter(Boolean).join("\n");
+    try {
+      const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, text: message }),
+      });
+      return NextResponse.json({ ok: true, delivered: tgRes.ok });
+    } catch {
+      return NextResponse.json({ ok: true, delivered: false, reason: "network_error" });
+    }
+  }
+
   if (notificationType === "corporate") {
     const organizationName = cleanText(body.organizationName, 140);
     const contactName = cleanText(body.contactName, 100);
