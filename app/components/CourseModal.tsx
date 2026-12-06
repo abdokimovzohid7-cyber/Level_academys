@@ -56,6 +56,8 @@ export default function CourseModal({
   const [fullName, setFullName] = useState("");
   const [contact, setContact] = useState("");
   const [note, setNote] = useState("");
+  const [preferredTime, setPreferredTime] = useState("Kechki");
+  const [enrollSubmitting, setEnrollSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [submittedRecord, setSubmittedRecord] = useState<EnrollmentRecord | null>(null);
   const [trialVideoUrl, setTrialVideoUrl] = useState("");
@@ -122,13 +124,13 @@ export default function CourseModal({
     };
   }, [isOpen, course]);
 
-  const handleEnrollSubmit = (e: React.FormEvent) => {
+  const handleEnrollSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = fullName.trim();
     const cleanContact = contact.trim();
 
     if (cleanName.length < 2) {
-      setErrorMsg("Iltimos, ism va familiyangizni töliq kiriting.");
+      setErrorMsg("Iltimos, ism va familiyangizni to‘liq kiriting.");
       return;
     }
     if (cleanContact.length < 4) {
@@ -136,6 +138,8 @@ export default function CourseModal({
       return;
     }
 
+    setEnrollSubmitting(true);
+    setErrorMsg("");
     const record: EnrollmentRecord = {
       id: `enr-${Date.now()}`,
       courseId: course.id,
@@ -147,13 +151,35 @@ export default function CourseModal({
       createdAt: new Date().toISOString(),
     };
 
-    const existing = loadEnrollments();
-    saveEnrollments([record, ...existing]);
-    setErrorMsg("");
-    setSubmittedRecord(record);
-    setFullName("");
-    setContact("");
-    setNote("");
+    try {
+      const response = await fetch("/api/notify/telegram", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "fetch",
+        },
+        body: JSON.stringify({
+          notificationType: "enrollment",
+          studentName: cleanName,
+          studentContact: cleanContact,
+          courseTitle: course.title,
+          preferredTime,
+          note: note.trim(),
+        }),
+      });
+      if (!response.ok) throw new Error("Arizani yuborib bo‘lmadi.");
+      const existing = loadEnrollments();
+      saveEnrollments([record, ...existing]);
+      setSubmittedRecord(record);
+      setFullName("");
+      setContact("");
+      setNote("");
+      setPreferredTime("Kechki");
+    } catch {
+      setErrorMsg("Ariza yuborilmadi. Internetni tekshirib, qayta urinib ko‘ring.");
+    } finally {
+      setEnrollSubmitting(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -397,6 +423,12 @@ export default function CourseModal({
             </div>
           ) : (
             <div className="modal-enroll-wrap">
+              <div className="enroll-flow-intro">
+                <span className="section-kicker">LEVEL ACADEMY / KURS ARIZASI</span>
+                <h3>Bilim sari birinchi qadam</h3>
+                <p>Ma’lumotlaringizni qoldiring. Akademiya vakili siz bilan bog‘lanib, guruh va dars vaqtini kelishadi.</p>
+                <div className="enroll-selected-course"><span>Tanlangan yo‘nalish</span><strong>{course.title}</strong><small>{course.duration} · {course.format}</small></div>
+              </div>
               {submittedRecord ? (
                 <div className="enroll-success-card">
                   <CheckCircle2 size={36} className="enroll-success-icon" />
@@ -425,7 +457,8 @@ export default function CourseModal({
                   </div>
                 </div>
               ) : (
-                <form className="enroll-form" onSubmit={handleEnrollSubmit} noValidate>
+                <form className="enroll-form enroll-form-premium" onSubmit={handleEnrollSubmit} noValidate>
+                  <div className="enroll-progress-label"><span>ARIZA MA’LUMOTLARI</span><span>01 / 01</span></div>
                   <div className="enroll-form-grid">
                     <label className="enroll-field">
                       <span>Ism va familiyangiz</span>
@@ -464,7 +497,16 @@ export default function CourseModal({
                   </label>
 
                   <label className="enroll-field">
-                    <span>Qöşimça izoh (ixtiyoriy)</span>
+                    <span>Qaysi vaqtda darsga qatnash qulay?</span>
+                    <select value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)}>
+                      <option value="Ertalab">Ertalab</option>
+                      <option value="Kunduzgi">Kunduzgi</option>
+                      <option value="Kechki">Kechki</option>
+                      <option value="Farqi yo‘q">Farqi yo‘q</option>
+                    </select>
+                  </label>
+                  <label className="enroll-field">
+                    <span>Qo‘shimcha izoh (ixtiyoriy)</span>
                     <textarea
                       rows={3}
                       value={note}
@@ -476,8 +518,8 @@ export default function CourseModal({
                   {errorMsg && <p className="enroll-error">{errorMsg}</p>}
 
                   <div className="enroll-actions-row">
-                    <button type="submit" className="button-primary">
-                      Röyxatdan ötişni tasdiqlaş <Send size={15} />
+                    <button type="submit" className="button-primary" disabled={enrollSubmitting}>
+                      {enrollSubmitting ? "Ariza yuborilmoqda..." : "Arizani yuborish"} <Send size={15} />
                     </button>
                     <button
                       type="button"
