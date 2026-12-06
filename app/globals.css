@@ -14053,3 +14053,44 @@ html[data-theme="dark"] .enroll-form-premium .enroll-field input,html[data-theme
  .enroll-flow-intro{padding-bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.auth-step-line i,.auth-step,.auth-success-loading i{animation:none!important;transition:none!important}}
+
+
+/* Dedicated full-screen checkout route */
+.checkout-route-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  overflow-y: auto;
+  background: var(--paper, #f7fbff);
+  backdrop-filter: none;
+}
+.checkout-route-modal {
+  width: 100%;
+  max-width: 1040px;
+  min-height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.checkout-route-modal .checkout-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 18px clamp(18px, 4vw, 42px);
+}
+.checkout-route-modal .checkout-modal-body {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: clamp(18px, 4vw, 42px);
+}
+@media (max-width: 640px) {
+  .checkout-route-modal .checkout-modal-header { padding: 14px 16px; }
+  .checkout-route-modal .checkout-modal-body { padding: 16px; gap: 14px; }
+}
