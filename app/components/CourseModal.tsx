@@ -17,7 +17,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { CheckoutPaymentMethod, PAYMENT_PROVIDERS } from "@/app/components/CourseCheckoutModal";
+import { PAYMENT_PROVIDERS } from "@/app/components/CourseCheckoutModal";
 import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 import { usePortalAuthState } from "@/app/components/HeaderProfileMenu";
 import {
@@ -67,7 +67,6 @@ export default function CourseModal({
       setActiveTab(initialTab);
       setErrorMsg("");
       setSubmittedRecord(null);
-      setCheckoutOpen(false);
     }
   }, [isOpen, initialCourse.id, initialTab]);
 
