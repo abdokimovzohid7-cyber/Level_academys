@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -51,7 +52,6 @@ import {
   usePortalLessons,
 } from "@/lib/use-courses";
 import CourseModal from "@/app/components/CourseModal";
-import CourseCheckoutModal from "@/app/components/CourseCheckoutModal";
 import {
   GlobalSearchControl,
   HeaderProfileControl,
@@ -74,6 +74,7 @@ const COURSE_ICONS: Record<string, typeof Monitor> = {
 };
 
 export default function Home() {
+  const router = useRouter();
   const courses = useAcademyCourses();
   const bundles = useCourseBundles();
   const lessons = usePortalLessons();
@@ -84,8 +85,6 @@ export default function Home() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCourse, setModalCourse] = useState<CourseInfo>(courses[0]);
   const [modalTab, setModalTab] = useState<"details" | "enroll">("details");
-  const [checkoutBundle, setCheckoutBundle] =
-    useState<CourseBundleRecord | null>(null);
   const [corpOrgName, setCorpOrgName] = useState("");
   const [corpContactName, setCorpContactName] = useState("");
   const [corpContactPhone, setCorpContactPhone] = useState("");
@@ -721,7 +720,7 @@ export default function Home() {
                     <button
                       type="button"
                       className="button-primary auth-animated-btn"
-                      onClick={() => setCheckoutBundle(bundle)}
+                      onClick={() => router.push(`/checkout?bundle=${bundle.id}`)}
                     >
                       Paketni harid qiliş <ArrowRight size={15} />
                     </button>
@@ -1167,18 +1166,6 @@ export default function Home() {
         onClose={() => setModalOpen(false)}
       />
 
-      <CourseCheckoutModal
-        isOpen={Boolean(checkoutBundle)}
-        course={
-          checkoutBundle
-            ? courses.find((c) => c.id === checkoutBundle.courseIds[0]) ??
-              courses[0]
-            : null
-        }
-        bundle={checkoutBundle}
-        user={user}
-        onClose={() => setCheckoutBundle(null)}
-      />
     </main>
   );
 }
