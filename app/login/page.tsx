@@ -28,6 +28,19 @@ import {
   upsertFirebaseUserProfile,
 } from "@/lib/firebase-sync";
 
+function googleAuthMessage(error: unknown): string {
+  const code = error && typeof error === "object" && "code" in error
+    ? String((error as { code?: string }).code ?? "")
+    : "";
+  if (code.includes("unauthorized-domain")) return "Bu sayt domeni Firebase’da ruxsat etilmagan. Firebase Console → Authentication → Settings → Authorized domains bo‘limiga level-academy-s01m.onrender.com domenini qo‘shing.";
+  if (code.includes("operation-not-allowed")) return "Firebase’da Google orqali kirish yoqilmagan. Authentication → Sign-in method bo‘limida Google provayderini yoqing.";
+  if (code.includes("popup-blocked") || code.includes("web-storage-unsupported")) return "Google oynasi brauzer tomonidan bloklandi. Saytni Chrome’da ochib, popup oynalariga ruxsat bering.";
+  if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) return "Google kirish oynasi yopildi. Qaytadan urinib ko‘ring.";
+  if (code.includes("network-request-failed")) return "Internet aloqasi uzildi. Ulanishni tekshirib, qayta urinib ko‘ring.";
+  if (code.includes("account-exists-with-different-credential")) return "Bu email boshqa kirish usuli bilan ro‘yxatdan o‘tgan. Avval o‘sha usul orqali kiring.";
+  return "Google orqali kirish amalga oshmadi. Firebase sozlamalari va internet aloqasini tekshiring.";
+}
+
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -235,12 +248,8 @@ function LoginContent() {
         router.push("/profile");
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("popup-closed-by-user")) {
-        setErrorMsg("Google oynasi yopildi. Qaytadan urinib köring.");
-      } else {
-        setErrorMsg("Google hisobi bilan kirişda xatolik yuz berdi.");
-      }
+      console.error("Google sign-in failed:", err);
+      setErrorMsg(googleAuthMessage(err));
       setIsSubmitting(false);
     }
   };
