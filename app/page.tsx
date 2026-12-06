@@ -194,6 +194,9 @@ export default function Home() {
             className="level-logo-image"
             src="/images/level-academy-logo.png"
             alt="LEVEL Academy"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
           />
         </a>
 
@@ -442,12 +445,17 @@ export default function Home() {
                 className="hero-anime-image"
                 src="/images/hero-anime.png"
                 alt="LEVEL Academy anime qahramoni"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
               />
               <img
                 className="hero-anime-edge-light"
                 src="/images/hero-anime.png"
                 alt=""
                 aria-hidden="true"
+                loading="eager"
+                decoding="async"
               />
             </div>
 
@@ -627,6 +635,8 @@ export default function Home() {
                           className="course-thumb"
                           src={course.image}
                           alt={course.title}
+                          loading="lazy"
+                          decoding="async"
                         />
                       </div>
                       <h3>{course.title}</h3>
@@ -1060,11 +1070,15 @@ export default function Home() {
               src="/images/hero-academy-bg.png"
               alt="LEVEL Academy binosi — kunduzgi köriniş"
               className="join-media-img join-media-light"
+              loading="lazy"
+              decoding="async"
             />
             <img
               src="/images/hero-academy-bg-night.jpg"
               alt="LEVEL Academy binosi — tungi köriniş"
               className="join-media-img join-media-dark"
+              loading="lazy"
+              decoding="async"
             />
           </div>
         </div>
@@ -1083,6 +1097,8 @@ export default function Home() {
                   className="footer-slogan-banner footer-slogan-light"
                   src="/images/level-slogan-light.png"
                   alt="LEVEL Academy — Level Up Your Skills"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <img
                   className="footer-slogan-banner footer-slogan-dark"
