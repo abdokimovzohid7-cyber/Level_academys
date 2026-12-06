@@ -21,7 +21,7 @@ import {
 import AuthPromoShowcase from "@/app/components/AuthPromoShowcase";
 import { useStickyHeaderScrolled } from "@/app/components/HeaderProfileMenu";
 import { authenticatePortalAccount, savePortalUser } from "@/lib/academy-data";
-import { isGoogleAdminEmail, signInWithGooglePopup } from "@/lib/firebase-client";
+import { isGoogleAdminEmail, signInPortalEmail, signInWithGooglePopup } from "@/lib/firebase-client";
 import {
   syncAllCatalogToFirestore,
   syncPublicCatalogFromFirestore,
@@ -117,25 +117,31 @@ function LoginContent() {
         setErrorMsg("Iltimos, email, telefon raqam yoki Telegram username kiriting.");
         return;
       }
-      if (password.length < 6) {
-        setErrorMsg("Parol kamida 6 ta belgidan iborat bölişi kerak.");
+      if (password.length < 1) {
+        setErrorMsg("Parolni kiriting.");
         return;
       }
 
-      const res = authenticatePortalAccount({
-        identifier: identifier.trim(),
-        password,
-      });
-
-      if (!res.ok) {
-        setErrorMsg(res.error);
-        if (res.error.includes("topilmadi")) {
-          setIsNotFound(true);
+      setIsSubmitting(true);
+      try {
+        const firebaseUser = await signInPortalEmail(identifier.trim(), password);
+        const portalUser = await upsertFirebaseUserProfile(firebaseUser);
+        savePortalUser(portalUser);
+        await syncPublicCatalogFromFirestore();
+        router.push("/profile");
+      } catch (err) {
+        const code = err && typeof err === "object" && "code" in err
+          ? String((err as { code?: string }).code)
+          : "";
+        if (code.includes("user-not-found") || code.includes("invalid-credential") || code.includes("wrong-password")) {
+          setErrorMsg("Email yoki parol noto‘g‘ri. Ma’lumotlarni tekshirib qayta urinib ko‘ring.");
+        } else if (code.includes("too-many-requests")) {
+          setErrorMsg("Urinishlar ko‘payib ketdi. Birozdan keyin qayta urinib ko‘ring.");
+        } else {
+          setErrorMsg("Hisobga kirishda xatolik yuz berdi. Internet va ma’lumotlarni tekshiring.");
         }
-        return;
+        setIsSubmitting(false);
       }
-
-      router.push("/profile");
       return;
     }
 
@@ -394,7 +400,7 @@ function LoginContent() {
                     setPassword(e.target.value);
                     setErrorMsg("");
                   }}
-                  placeholder="Kamida 6 ta belgi"
+                  placeholder="Parolingizni kiriting"
                   autoComplete={needsAdminClaim ? "new-password" : "current-password"}
                   required
                 />
