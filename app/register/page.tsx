@@ -29,7 +29,7 @@ import {
   normalizeReferralCode,
   savePortalUser,
 } from "@/lib/academy-data";
-import { createPortalEmailAccount, signInWithGooglePopup } from "@/lib/firebase-client";
+import { createPortalEmailAccount, sendPortalEmailVerification, signInWithGooglePopup, signOutFirebase } from "@/lib/firebase-client";
 import {
   syncPublicCatalogFromFirestore,
   upsertFirebaseUserProfile,
@@ -108,16 +108,9 @@ function RegisterContent() {
     setIsSubmitting(true);
     try {
       const firebaseUser = await createPortalEmailAccount(email, password);
-      const portalUser = await upsertFirebaseUserProfile(firebaseUser, {
-        name: fullName.trim(),
-        contact: contact.trim(),
-        courseId,
-        referredByCode: referralCode.trim() || undefined,
-      });
-      savePortalUser(portalUser);
-      await syncPublicCatalogFromFirestore();
+      await sendPortalEmailVerification(firebaseUser);
+      await signOutFirebase();
       setSuccess(true);
-      window.setTimeout(() => router.push("/profile"), 1200);
     } catch (err) {
       const code = err && typeof err === "object" && "code" in err
         ? String((err as { code?: string }).code)
@@ -214,9 +207,9 @@ function RegisterContent() {
               <div className="auth-success-panel">
                 <span className="auth-success-mark"><ShieldCheck size={30} /></span>
                 <span className="section-kicker">ACCOUNT CREATED</span>
-                <h1>Tabriklaymiz, {fullName.split(" ")[0]}!</h1>
-                <p>LEVEL Academy hisobingiz yaratildi. Shaxsiy kabinetingizga yo‘naltirilmoqdasiz.</p>
-                <div className="auth-success-loading"><i /></div>
+                <h1>Emailingizni tasdiqlang</h1>
+                <p><strong>{email}</strong> manziliga tasdiqlash havolasi yuborildi. Emailni tasdiqlaganingizdan so‘ng hisobingizga kiring.</p>
+                <Link href={`/login?contact=${encodeURIComponent(email)}`} className="button-primary auth-submit-btn">Kirish sahifasiga o‘tish <ArrowRight size={16}/></Link>
               </div>
             ) : (
             <>
