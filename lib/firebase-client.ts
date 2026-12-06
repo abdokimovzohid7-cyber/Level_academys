@@ -6,6 +6,8 @@ import {
   User,
   getAuth,
   signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
 import { doc, getDocFromServer, getFirestore } from "firebase/firestore";
@@ -99,6 +101,16 @@ export async function signInWithGooglePopup(): Promise<User> {
   provider.setCustomParameters({ prompt: "select_account" });
   const cred = await signInWithPopup(auth, provider);
   return cred.user;
+}
+
+export async function createPortalEmailAccount(email: string, password: string): Promise<User> {
+  const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  return credential.user;
+}
+
+export async function signInPortalEmail(email: string, password: string): Promise<User> {
+  const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  return credential.user;
 }
 
 export async function signOutFirebase(): Promise<void> {
