@@ -8,6 +8,7 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
 } from "firebase/auth";
 import { doc, getDocFromServer, getFirestore } from "firebase/firestore";
@@ -111,6 +112,10 @@ export async function createPortalEmailAccount(email: string, password: string):
 export async function signInPortalEmail(email: string, password: string): Promise<User> {
   const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
   return credential.user;
+}
+
+export async function sendPortalEmailVerification(user: User): Promise<void> {
+  await sendEmailVerification(user);
 }
 
 export async function signOutFirebase(): Promise<void> {
