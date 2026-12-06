@@ -109,6 +109,13 @@ function RegisterContent() {
     try {
       const firebaseUser = await createPortalEmailAccount(email, password);
       await sendPortalEmailVerification(firebaseUser);
+      window.localStorage.setItem("level-academy-pending-profile", JSON.stringify({
+        email: email.trim().toLowerCase(),
+        name: fullName.trim(),
+        contact: contact.trim(),
+        courseId,
+        referredByCode: referralCode.trim() || "",
+      }));
       await signOutFirebase();
       setSuccess(true);
     } catch (err) {
