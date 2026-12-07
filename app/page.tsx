@@ -30,8 +30,6 @@ import {
   Layers,
   Users,
   CheckCircle2,
-  Instagram,
-  Send,
 } from "lucide-react";
 import {
   CorporateRequestRecord,
@@ -1180,7 +1178,7 @@ export default function Home() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <Send size={15} /> Telegram
+                <svg className="brand-social-icon telegram-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m6.7 11.7 10.1-4c.5-.2 1 .1.8.8l-1.7 8c-.1.6-.5.7-1 .4l-2.8-2.1-1.4 1.4c-.2.2-.4.3-.7.3l.2-3 5.4-4.9c.2-.2-.1-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9Z" fill="#fff"/></svg> Telegram
               </a>
               <a
                 className="header-login social-instagram-link"
@@ -1188,7 +1186,7 @@ export default function Home() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <Instagram size={15} /> Instagram
+                <svg className="brand-social-icon instagram-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/></svg> Instagram
               </a>
             </div>
             <span className="join-foot">KELAJAGINGIZ SIZNI KUTMOQDA</span>
@@ -1237,11 +1235,11 @@ export default function Home() {
               </a>
               <div className="footer-social-links" aria-label="LEVEL Academy ijtimoiy tarmoqlari">
                 <a href="https://t.me/level_course" target="_blank" rel="noreferrer" aria-label="Telegram kanal">
-                  <Send size={17} />
+                  <svg className="brand-social-icon telegram-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m6.7 11.7 10.1-4c.5-.2 1 .1.8.8l-1.7 8c-.1.6-.5.7-1 .4l-2.8-2.1-1.4 1.4c-.2.2-.4.3-.7.3l.2-3 5.4-4.9c.2-.2-.1-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9Z" fill="#fff"/></svg>
                   <span>Telegram</span>
                 </a>
                 <a href="https://www.instagram.com/level.course?cnvx=c204M3pubTMwM3F2" target="_blank" rel="noreferrer" aria-label="Instagram sahifa">
-                  <Instagram size={17} />
+                  <svg className="brand-social-icon instagram-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/></svg>
                   <span>Instagram</span>
                 </a>
               </div>
