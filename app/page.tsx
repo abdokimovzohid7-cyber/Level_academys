@@ -616,6 +616,7 @@ export default function Home() {
             </button>
           </div>
         ) : (
+          <>
           <div className="course-grid course-carousel-stage" onMouseEnter={() => setCourseCarouselPaused(true)} onMouseLeave={() => setCourseCarouselPaused(false)}>
             {filteredCourses.map((course, courseIndex) => {
               const Icon =
@@ -624,14 +625,12 @@ export default function Home() {
                 course.duration.match(/(\d+)\s*ta\s*dars/i)?.[1] ??
                 String(course.modules.length);
               const ratingStats = computeCourseRatingStats(course.id, allReviews);
+              const count = filteredCourses.length;
+              const offset = count
+                ? ((courseIndex - courseCarouselIndex + count + Math.floor(count / 2)) % count) - Math.floor(count / 2)
+                : 0;
 
               return (
-                {(() => {
-                  const count = filteredCourses.length;
-                  const offset = count
-                    ? ((courseIndex - courseCarouselIndex + count + Math.floor(count / 2)) % count) - Math.floor(count / 2)
-                    : 0;
-                  return (
                 <article
                   className={`course-card course-carousel-card course-card-${course.number}${course.comingSoon ? " course-card-soon" : ""}`}
                   data-offset={offset}
@@ -712,8 +711,6 @@ export default function Home() {
                     </div>
                   </Link>
                 </article>
-                  );
-                })()}
               );
             })}
           </div>
@@ -724,6 +721,7 @@ export default function Home() {
               <button type="button" aria-label="Keyingi kurs" onClick={() => setCourseCarouselIndex((current) => (current + 1) % filteredCourses.length)}>›</button>
             </div>
           )}
+          </>
         )}
       </section>
 
