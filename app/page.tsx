@@ -30,6 +30,8 @@ import {
   Layers,
   Users,
   CheckCircle2,
+  Instagram,
+  Send,
 } from "lucide-react";
 import {
   CorporateRequestRecord,
@@ -1174,11 +1176,19 @@ export default function Home() {
               </button>
               <a
                 className="header-login"
-                href="https://t.me/zoxidbe"
+                href="https://t.me/level_course"
                 target="_blank"
                 rel="noreferrer"
               >
-                Telegram
+                <Send size={15} /> Telegram
+              </a>
+              <a
+                className="header-login social-instagram-link"
+                href="https://instagram.com/level_course"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Instagram size={15} /> Instagram
               </a>
             </div>
             <span className="join-foot">KELAJAGINGIZ SIZNI KUTMOQDA</span>
@@ -1225,6 +1235,16 @@ export default function Home() {
                   alt="LEVEL Academy — Level Up Your Skills"
                 />
               </a>
+              <div className="footer-social-links" aria-label="LEVEL Academy ijtimoiy tarmoqlari">
+                <a href="https://t.me/level_course" target="_blank" rel="noreferrer" aria-label="Telegram kanal">
+                  <Send size={17} />
+                  <span>Telegram</span>
+                </a>
+                <a href="https://instagram.com/level_course" target="_blank" rel="noreferrer" aria-label="Instagram sahifa">
+                  <Instagram size={17} />
+                  <span>Instagram</span>
+                </a>
+              </div>
             </div>
 
             <div className="footer-links-col">
@@ -1258,7 +1278,7 @@ export default function Home() {
                   </Link>
                 ))}
                 <a
-                  href="https://t.me/zoxidbe"
+                  href="https://t.me/level_course"
                   target="_blank"
                   rel="noreferrer"
                   className="footer-telegram-link"
