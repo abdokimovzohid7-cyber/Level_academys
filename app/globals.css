@@ -14535,3 +14535,21 @@ html[data-theme="dark"] .footer-social-links a:hover {
   align-items: center;
   gap: 7px;
 }
+
+
+/* Brand logo sizing for official social channel links. */
+.brand-social-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.join-actions-row .brand-social-icon {
+  width: 15px;
+  height: 15px;
+  flex-basis: 15px;
+}
+.telegram-brand-icon { color: #229ED9; }
+.footer-social-links .telegram-brand-icon { color: #229ED9; }
+.instagram-brand-icon { color: #D94B83; }
