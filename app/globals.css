@@ -14495,3 +14495,43 @@ html[data-theme="dark"] .student-feedback-author {
     padding: 19px;
   }
 }
+
+
+/* Official LEVEL Academy social channels. */
+.footer-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 8px;
+}
+.footer-social-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid rgba(77, 161, 201, .28);
+  border-radius: 10px;
+  color: #236486;
+  background: rgba(222, 244, 255, .58);
+  font: 700 11px/1 'Manrope', sans-serif;
+  text-decoration: none;
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+.footer-social-links a:hover {
+  transform: translateY(-2px);
+  border-color: #65b9df;
+  background: #e8f7ff;
+}
+html[data-theme="dark"] .footer-social-links a {
+  color: #a8e5ff;
+  border-color: rgba(103, 205, 241, .25);
+  background: rgba(30, 67, 91, .48);
+}
+html[data-theme="dark"] .footer-social-links a:hover {
+  background: rgba(42, 94, 123, .7);
+}
+.join-actions-row .social-instagram-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
