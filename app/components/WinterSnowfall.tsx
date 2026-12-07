@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 interface Flake {
   x: number;
@@ -55,9 +56,11 @@ function drawCrystal(
 }
 
 export default function WinterSnowfall() {
+  const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (pathname === "/teachers" || pathname.startsWith("/teachers/")) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -230,7 +233,9 @@ export default function WinterSnowfall() {
       document.removeEventListener("visibilitychange", handleVisibility);
       motionQuery.removeEventListener("change", handleMotionChange);
     };
-  }, []);
+  }, [pathname]);
+
+  if (pathname === "/teachers" || pathname.startsWith("/teachers/")) return null;
 
   return (
     <canvas
