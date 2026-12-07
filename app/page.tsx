@@ -589,7 +589,7 @@ export default function Home() {
               const Icon =
                 COURSE_ICONS[course.iconKey ?? course.id] ?? BookOpen;
               const lessonCount =
-                course.duration.match(/(\\d+)\\s*ta\\s*dars/i)?.[1] ??
+                course.duration.match(/(\d+)\s*ta\s*dars/i)?.[1] ??
                 String(course.modules.length);
               const ratingStats = computeCourseRatingStats(course.id, allReviews);
 
