@@ -103,6 +103,21 @@ export default function Home() {
     [bundles],
   );
 
+  const verifiedReviews = useMemo(
+    () =>
+      allReviews
+        .filter((review) => review.verifiedPurchase && review.comment.trim().length > 0)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [allReviews],
+  );
+  const averageVerifiedRating = verifiedReviews.length
+    ? (
+        verifiedReviews.reduce((total, review) => total + review.rating, 0) /
+        verifiedReviews.length
+      ).toFixed(1)
+    : "—";
+  const readyLessonCount = lessons.filter((lesson) => lesson.status === "ready").length;
+
   const corpCourse =
     courses.find((c) => c.id === corpCourseId) ?? courses[0];
   const corpDiscountPercent = getCorporateDiscountPercent(corpSeats);
@@ -763,6 +778,108 @@ export default function Home() {
             </span>
           </div>
         </div>
+      </section>
+
+      <section className="academy-stats-section section-wrap" aria-labelledby="academy-stats-title">
+        <div className="academy-stats-heading">
+          <div>
+            <div className="section-kicker">BILIM VA IMKONIYATLAR</div>
+            <h2 id="academy-stats-title">
+              Raqamlarda <span>LEVEL Academy.</span>
+            </h2>
+            <p>Akademiya katalogi va platformadagi haqiqiy ma’lumotlar asosida.</p>
+          </div>
+          <div className="academy-stats-mark" aria-hidden="true">LA<span>✦</span></div>
+        </div>
+        <div className="academy-stats-grid">
+          <article className="academy-stat-card">
+            <span className="academy-stat-index">01 / YO‘NALISHLAR</span>
+            <strong>{courses.length}</strong>
+            <span className="academy-stat-label">Kurs yo‘nalishlari</span>
+          </article>
+          <article className="academy-stat-card">
+            <span className="academy-stat-index">02 / MATERIALLAR</span>
+            <strong>{readyLessonCount}</strong>
+            <span className="academy-stat-label">Tayyor dars materiallari</span>
+          </article>
+          <article className="academy-stat-card academy-stat-card-featured">
+            <span className="academy-stat-index">03 / ISHONCH</span>
+            <strong>{averageVerifiedRating}<small>{verifiedReviews.length ? "/5" : ""}</small></strong>
+            <span className="academy-stat-label">
+              {verifiedReviews.length
+                ? `${verifiedReviews.length} ta tasdiqlangan o‘quvchi fikri`
+                : "Hozircha tasdiqlangan baho yo‘q"}
+            </span>
+          </article>
+        </div>
+      </section>
+
+      <section className="student-feedback-section section-wrap" aria-labelledby="student-feedback-title">
+        <div className="student-feedback-heading">
+          <div>
+            <div className="section-kicker">O‘QUVCHILAR TAASSUROTI</div>
+            <h2 id="student-feedback-title">
+              Ularning fikri — <span>biz uchun muhim.</span>
+            </h2>
+            <p>Bu yerda faqat xaridi tasdiqlangan o‘quvchilarning izohlari ko‘rsatiladi.</p>
+          </div>
+          {verifiedReviews.length > 0 && (
+            <div className="student-feedback-summary">
+              <Star size={18} fill="currentColor" />
+              <strong>{averageVerifiedRating}</strong>
+              <span>/ 5 · {verifiedReviews.length} fikr</span>
+            </div>
+          )}
+        </div>
+        {verifiedReviews.length > 0 ? (
+          <div className="student-feedback-grid">
+            {verifiedReviews.slice(0, 3).map((review) => {
+              const reviewCourse = courses.find((course) => course.id === review.courseId);
+              const initials = review.authorName
+                .trim()
+                .split(/\\s+/)
+                .slice(0, 2)
+                .map((part) => part[0] ?? "")
+                .join("")
+                .toUpperCase();
+              return (
+                <article className="student-feedback-card" key={review.id}>
+                  <div className="student-feedback-card-top">
+                    <span className="student-feedback-quote" aria-hidden="true">“</span>
+                    <span className="student-feedback-verified">
+                      <CheckCircle2 size={13} /> Xaridi tasdiqlangan
+                    </span>
+                  </div>
+                  <p className="student-feedback-comment">{review.comment}</p>
+                  <div className="student-feedback-rating" aria-label={`${review.rating} / 5 baho`}>
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <Star
+                        key={index}
+                        size={14}
+                        fill={index < review.rating ? "currentColor" : "none"}
+                      />
+                    ))}
+                  </div>
+                  <div className="student-feedback-author">
+                    <span className="student-feedback-avatar">{initials || "LA"}</span>
+                    <span className="student-feedback-author-copy">
+                      <strong>{review.authorName}</strong>
+                      <small>{reviewCourse?.title ?? "LEVEL Academy o‘quvchisi"}</small>
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="student-feedback-empty">
+            <span className="student-feedback-empty-icon"><Star size={20} /></span>
+            <div>
+              <strong>Birinchi fikrlarni kutyapmiz</strong>
+              <p>O‘quvchilar kurs bo‘yicha tasdiqlangan fikr qoldirganidan so‘ng, ularning izohlari shu yerda paydo bo‘ladi.</p>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="corporate-section section-wrap" id="corporate">
