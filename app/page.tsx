@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -84,6 +84,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [courseCarouselIndex, setCourseCarouselIndex] = useState(0);
   const [courseCarouselPaused, setCourseCarouselPaused] = useState(false);
+  const courseTouchStartX = useRef<number | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCourse, setModalCourse] = useState<CourseInfo>(courses[0]);
   const [modalTab, setModalTab] = useState<"details" | "enroll">("details");
@@ -617,7 +618,21 @@ export default function Home() {
           </div>
         ) : (
           <>
-          <div className="course-grid course-carousel-stage" onMouseEnter={() => setCourseCarouselPaused(true)} onMouseLeave={() => setCourseCarouselPaused(false)}>
+          <div
+            className="course-grid course-carousel-stage"
+            onMouseEnter={() => setCourseCarouselPaused(true)}
+            onMouseLeave={() => setCourseCarouselPaused(false)}
+            onTouchStart={(event) => { courseTouchStartX.current = event.touches[0]?.clientX ?? null; }}
+            onTouchEnd={(event) => {
+              const startX = courseTouchStartX.current;
+              courseTouchStartX.current = null;
+              if (startX === null || filteredCourses.length < 2) return;
+              const deltaX = event.changedTouches[0]?.clientX - startX;
+              if (Math.abs(deltaX) > 45) {
+                setCourseCarouselIndex((current) => (current + (deltaX < 0 ? 1 : -1) + filteredCourses.length) % filteredCourses.length);
+              }
+            }}
+          >
             {filteredCourses.map((course, courseIndex) => {
               const Icon =
                 COURSE_ICONS[course.iconKey ?? course.id] ?? BookOpen;
