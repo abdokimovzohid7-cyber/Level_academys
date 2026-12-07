@@ -15028,3 +15028,35 @@ html[data-theme="dark"] .teacher-subject-card{background:linear-gradient(145deg,
 @media(prefers-reduced-motion:reduce){
  .teachers-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Single-card teacher directory */
+.teacher-directory-page{position:relative;isolation:isolate;min-height:calc(100svh - 0px);display:grid;place-items:center;overflow:hidden;padding:42px 20px;background:radial-gradient(ellipse at 50% 42%,#e9f5fc 0%,#dceaf3 36%,#cddce8 72%,#e7edf3 100%)}
+.teacher-directory-page:before{content:"";position:absolute;inset:0;z-index:-2;opacity:.26;background-image:linear-gradient(rgba(67,113,143,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(67,113,143,.12) 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse at center,#000 5%,transparent 82%)}
+.teacher-directory-orb{position:absolute;z-index:-1;border-radius:50%;filter:blur(2px);pointer-events:none}
+.teacher-directory-orb-one{width:420px;height:420px;left:-170px;top:8%;background:radial-gradient(circle,rgba(104,180,218,.24),transparent 68%)}
+.teacher-directory-orb-two{width:480px;height:480px;right:-200px;bottom:-10%;background:radial-gradient(circle,rgba(102,142,184,.19),transparent 70%)}
+.teacher-directory-card{position:relative;display:block;width:min(370px,calc(100vw - 42px));aspect-ratio:4/5.2;overflow:hidden;border:7px solid rgba(255,255,255,.88);border-radius:27px;background:#9ca9b4;box-shadow:0 35px 85px rgba(28,63,87,.23),0 7px 20px rgba(29,66,93,.1),inset 0 1px rgba(255,255,255,.9);text-decoration:none;transform:translateY(0);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.teacher-directory-card:hover{transform:translateY(-8px);box-shadow:0 48px 100px rgba(28,63,87,.29),0 12px 25px rgba(29,66,93,.13)}
+.teacher-directory-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center 25%;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.teacher-directory-card:hover .teacher-directory-photo{transform:scale(1.035)}
+.teacher-directory-shade{position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent 20%,rgba(5,17,27,.08) 48%,rgba(5,17,27,.78) 100%)}
+.teacher-directory-name{position:absolute;left:23px;right:55px;bottom:25px;color:white;font-family:'Manrope',sans-serif;font-size:clamp(24px,4vw,31px);font-weight:900;line-height:1.08;letter-spacing:-.055em;text-shadow:0 2px 18px rgba(0,0,0,.24)}
+.teacher-directory-arrow{position:absolute;right:19px;bottom:22px;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.45);border-radius:50%;background:rgba(255,255,255,.15);color:white;backdrop-filter:blur(10px);transition:transform .25s,background .25s}
+.teacher-directory-card:hover .teacher-directory-arrow{transform:translate(2px,-2px);background:rgba(255,255,255,.28)}
+.teachers-art-avatar{overflow:visible}
+.teachers-art-avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 22%;border-radius:inherit;transform:rotate(4deg)}
+.teachers-art-avatar:before{z-index:1;pointer-events:none}
+.teachers-art-avatar>b{z-index:2}
+.teachers-mentor-visual{position:relative}
+.teachers-mentor-photo{position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:.94}
+.teachers-mentor-visual:before{z-index:2;pointer-events:none}
+.teachers-mentor-visual:after{z-index:2;pointer-events:none}
+.teachers-mentor-vertical,.teachers-mentor-number{z-index:3}
+@media(max-width:650px){
+ .teacher-directory-page{min-height:100svh;padding:24px 18px}
+ .teacher-directory-card{width:min(100%,390px);aspect-ratio:4/5.5;border-width:5px;border-radius:23px}
+ .teacher-directory-name{left:19px;bottom:21px;font-size:27px}
+ .teacher-directory-arrow{right:14px;bottom:17px}
+}
+@media(prefers-reduced-motion:reduce){.teacher-directory-card,.teacher-directory-photo,.teacher-directory-arrow{transition:none!important}}
