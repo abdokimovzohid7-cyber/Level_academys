@@ -14661,3 +14661,105 @@ html[data-theme="dark"] .teacher-subject-icon{background:#1b3d53;color:#8bd5f3}
 @media(max-width:760px){.corporate-entry-card{align-items:flex-start;gap:14px;padding:19px;flex-wrap:wrap}.corporate-entry-icon{width:48px;height:48px;flex-basis:48px}.corporate-entry-copy{min-width:calc(100% - 66px)}.corporate-entry-action{margin-left:62px}.corporate-modal-backdrop{padding:9px;align-items:flex-end}.corporate-modal-panel{max-height:94vh;padding:17px;border-radius:20px 20px 12px 12px}.corporate-modal-topbar h2{font-size:21px}}
 html[data-theme="dark"] .corporate-modal-panel{background:#0f2030;border-color:#294457}
 html[data-theme="dark"] .corporate-modal-topbar h2{color:#e4f3fb}
+
+
+/* Responsive 3D course carousel — desktop orbit, mobile stacked cards */
+main > .courses .course-carousel-stage{
+  position:relative!important;
+  display:block!important;
+  height:570px!important;
+  min-height:570px!important;
+  perspective:1500px;
+  isolation:isolate;
+  overflow:visible;
+  margin:8px auto 0;
+  max-width:1240px;
+}
+main > .courses .course-carousel-card{
+  position:absolute!important;
+  top:24px!important;
+  left:50%!important;
+  width:min(350px,31vw)!important;
+  min-height:430px!important;
+  height:430px!important;
+  margin:0!important;
+  transform-origin:50% 60%;
+  transition:transform .85s cubic-bezier(.2,.75,.2,1),opacity .7s ease,filter .7s ease,box-shadow .7s ease;
+  will-change:transform,opacity;
+  border-radius:22px!important;
+  overflow:hidden;
+  box-shadow:0 24px 60px rgba(35,78,112,.14);
+  background:linear-gradient(155deg,#fff 0%,#f5faff 100%);
+}
+main > .courses .course-carousel-card[data-offset="0"]{
+  transform:translateX(-50%) translateY(0) rotateY(0) scale(1.04)!important;
+  opacity:1!important;
+  z-index:8;
+  filter:none;
+  box-shadow:0 34px 80px rgba(35,92,133,.22);
+}
+main > .courses .course-carousel-card[data-offset="-1"]{transform:translateX(calc(-50% - 205px)) translateY(30px) rotateY(18deg) scale(.91)!important;opacity:.88;z-index:6;filter:saturate(.82)}
+main > .courses .course-carousel-card[data-offset="1"]{transform:translateX(calc(-50% + 205px)) translateY(30px) rotateY(-18deg) scale(.91)!important;opacity:.88;z-index:6;filter:saturate(.82)}
+main > .courses .course-carousel-card[data-offset="-2"]{transform:translateX(calc(-50% - 385px)) translateY(62px) rotateY(25deg) scale(.79)!important;opacity:.56;z-index:4;filter:saturate(.65)}
+main > .courses .course-carousel-card[data-offset="2"]{transform:translateX(calc(-50% + 385px)) translateY(62px) rotateY(-25deg) scale(.79)!important;opacity:.56;z-index:4;filter:saturate(.65)}
+main > .courses .course-carousel-card[data-offset="-3"]{transform:translateX(calc(-50% - 535px)) translateY(88px) rotateY(30deg) scale(.68)!important;opacity:.24;z-index:2;filter:blur(.5px)}
+main > .courses .course-carousel-card[data-offset="3"]{transform:translateX(calc(-50% + 535px)) translateY(88px) rotateY(-30deg) scale(.68)!important;opacity:.24;z-index:2;filter:blur(.5px)}
+.course-carousel-controls{
+  display:flex;align-items:center;justify-content:center;gap:18px;
+  margin:0 auto;position:relative;z-index:12;color:#7592a8;
+  font:600 11px 'Manrope',sans-serif;letter-spacing:.12em;
+}
+.course-carousel-controls span i{font-style:normal;color:#b4c8d6;margin:0 5px}
+.course-carousel-controls button{
+  width:42px;height:42px;border:1px solid #d9eaf4;border-radius:50%;
+  background:#fff;color:#315c78;font-size:25px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+  transition:background .2s,transform .2s,border-color .2s;
+}
+.course-carousel-controls button:hover{background:#eaf7ff;border-color:#9bd5f0;transform:scale(1.06)}
+@media (min-width:768px) and (max-width:1100px){
+  main > .courses .course-carousel-stage{height:535px!important;min-height:535px!important}
+  main > .courses .course-carousel-card{width:310px!important;height:410px!important;min-height:410px!important}
+  main > .courses .course-carousel-card[data-offset="-1"]{transform:translateX(calc(-50% - 170px)) translateY(28px) rotateY(16deg) scale(.88)!important}
+  main > .courses .course-carousel-card[data-offset="1"]{transform:translateX(calc(-50% + 170px)) translateY(28px) rotateY(-16deg) scale(.88)!important}
+  main > .courses .course-carousel-card[data-offset="-2"]{transform:translateX(calc(-50% - 305px)) translateY(55px) rotateY(22deg) scale(.72)!important;opacity:.35}
+  main > .courses .course-carousel-card[data-offset="2"]{transform:translateX(calc(-50% + 305px)) translateY(55px) rotateY(-22deg) scale(.72)!important;opacity:.35}
+  main > .courses .course-carousel-card[data-offset="-3"],
+  main > .courses .course-carousel-card[data-offset="3"]{opacity:0;pointer-events:none}
+}
+@media (max-width:767px){
+  main > .courses .course-carousel-stage{
+    height:555px!important;min-height:555px!important;
+    width:100%;overflow:hidden;padding:0 0 12px;
+    touch-action:pan-y;
+  }
+  main > .courses .course-carousel-card{
+    top:10px!important;left:8px!important;right:auto!important;
+    width:84%!important;height:470px!important;min-height:470px!important;
+    border-radius:24px!important;
+    transform-origin:center center;
+    box-shadow:0 22px 52px rgba(36,85,117,.16);
+  }
+  main > .courses .course-carousel-card[data-offset="0"]{
+    transform:translateX(0) scale(1)!important;opacity:1!important;z-index:8;
+  }
+  main > .courses .course-carousel-card[data-offset="1"]{
+    transform:translateX(76%) translateY(16px) scale(.91) rotate(2deg)!important;
+    opacity:.82!important;z-index:7;filter:saturate(.88);
+  }
+  main > .courses .course-carousel-card[data-offset="-1"],
+  main > .courses .course-carousel-card[data-offset="2"],
+  main > .courses .course-carousel-card[data-offset="-2"],
+  main > .courses .course-carousel-card[data-offset="3"],
+  main > .courses .course-carousel-card[data-offset="-3"]{
+    transform:translateX(115%) scale(.82)!important;opacity:0!important;
+    pointer-events:none;z-index:1;
+  }
+  main > .courses .course-carousel-card[data-offset="1"] .course-card-trigger{cursor:pointer}
+  .course-carousel-controls{margin-top:4px}
+  .course-carousel-controls button{width:38px;height:38px}
+  .course-carousel-controls span{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  main > .courses .course-carousel-card{transition:none!important}
+}
