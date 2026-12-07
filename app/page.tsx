@@ -83,6 +83,7 @@ export default function Home() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [searchQuery, setSearchQuery] = useState("");
   const [courseCarouselIndex, setCourseCarouselIndex] = useState(0);
+  const [courseCarouselPaused, setCourseCarouselPaused] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCourse, setModalCourse] = useState<CourseInfo>(courses[0]);
   const [modalTab, setModalTab] = useState<"details" | "enroll">("details");
@@ -167,14 +168,14 @@ export default function Home() {
   }, [lessons, normalizedQuery]);
 
   useEffect(() => {
-    if (filteredCourses.length < 2) return;
+    if (filteredCourses.length < 2 || courseCarouselPaused) return;
     const isDesktop = window.matchMedia("(min-width: 768px)").matches;
     if (!isDesktop) return;
     const timer = window.setInterval(() => {
       setCourseCarouselIndex((current) => (current + 1) % filteredCourses.length);
     }, 3400);
     return () => window.clearInterval(timer);
-  }, [filteredCourses.length]);
+  }, [filteredCourses.length, courseCarouselPaused]);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("level-academy-theme");
@@ -615,7 +616,7 @@ export default function Home() {
             </button>
           </div>
         ) : (
-          <div className="course-grid course-carousel-stage">
+          <div className="course-grid course-carousel-stage" onMouseEnter={() => setCourseCarouselPaused(true)} onMouseLeave={() => setCourseCarouselPaused(false)}>
             {filteredCourses.map((course, courseIndex) => {
               const Icon =
                 COURSE_ICONS[course.iconKey ?? course.id] ?? BookOpen;
