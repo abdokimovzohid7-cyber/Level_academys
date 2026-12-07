@@ -15235,3 +15235,174 @@ html[data-theme="dark"] .teacher-subject-card{background:linear-gradient(145deg,
     height:34px;
   }
 }
+
+
+/* Premium teacher directory background + refined floating glass card */
+.teacher-directory-page{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  min-height:100svh;
+  overflow:hidden;
+  isolation:isolate;
+  padding:clamp(24px,4vh,44px) clamp(18px,5vw,72px) 56px;
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(65,177,204,.25) 0%,transparent 34%),
+    radial-gradient(ellipse at 88% 22%,rgba(88,118,220,.22) 0%,transparent 38%),
+    radial-gradient(ellipse at 72% 92%,rgba(36,171,160,.16) 0%,transparent 38%),
+    linear-gradient(135deg,#0b1421 0%,#111e30 48%,#0a1421 100%) !important;
+}
+.teacher-directory-page:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  opacity:.22;
+  background-image:
+    linear-gradient(rgba(177,220,238,.12) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(177,220,238,.12) 1px,transparent 1px);
+  background-size:58px 58px;
+  mask-image:radial-gradient(ellipse at 40% 35%,#000 0%,transparent 78%);
+}
+.teacher-directory-page:after{
+  content:"";
+  position:absolute;
+  z-index:-2;
+  width:min(78vw,850px);
+  aspect-ratio:1;
+  top:8%;
+  left:34%;
+  border:1px solid rgba(160,220,239,.10);
+  border-radius:50%;
+  box-shadow:0 0 0 42px rgba(160,220,239,.025),0 0 0 92px rgba(160,220,239,.018),inset 0 0 100px rgba(89,175,208,.05);
+  pointer-events:none;
+}
+.teacher-directory-orb-one{
+  width:480px;height:480px;left:-210px;top:5%;
+  background:radial-gradient(circle,rgba(48,188,204,.27),rgba(48,188,204,.06) 42%,transparent 70%);
+  filter:blur(12px);
+}
+.teacher-directory-orb-two{
+  width:560px;height:560px;right:-260px;bottom:-24%;
+  background:radial-gradient(circle,rgba(82,119,221,.23),rgba(82,119,221,.05) 44%,transparent 72%);
+  filter:blur(16px);
+}
+.teacher-directory-card{
+  position:relative;
+  flex:0 0 auto;
+  display:block;
+  width:clamp(260px,25vw,330px);
+  aspect-ratio:4/5.25;
+  margin:0;
+  padding:8px;
+  overflow:hidden;
+  box-sizing:border-box;
+  border:1px solid rgba(236,250,255,.78);
+  border-radius:30px;
+  background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,.08));
+  box-shadow:0 30px 80px rgba(0,0,0,.34),0 8px 28px rgba(62,177,204,.13),inset 0 1px 0 rgba(255,255,255,.75);
+  -webkit-backdrop-filter:blur(22px) saturate(1.25);
+  backdrop-filter:blur(22px) saturate(1.25);
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s;
+}
+.teacher-directory-card:hover{
+  transform:translateY(-7px);
+  box-shadow:0 42px 95px rgba(0,0,0,.4),0 10px 34px rgba(62,177,204,.18),inset 0 1px 0 rgba(255,255,255,.85);
+}
+.teacher-directory-photo{
+  position:absolute;
+  inset:8px;
+  display:block;
+  width:calc(100% - 16px);
+  height:calc(100% - 16px);
+  border-radius:22px;
+  object-fit:cover;
+  object-position:50% 13%;
+  transform:none;
+  transition:transform .7s cubic-bezier(.2,.8,.2,1);
+}
+.teacher-directory-card:hover .teacher-directory-photo{transform:scale(1.035)}
+.teacher-directory-shade{
+  position:absolute;
+  inset:8px;
+  border-radius:22px;
+  background:linear-gradient(180deg,rgba(7,17,29,.02) 35%,rgba(7,17,29,.12) 58%,rgba(7,17,29,.64) 100%);
+}
+.teacher-directory-name{
+  position:absolute;
+  left:20px;
+  right:61px;
+  bottom:20px;
+  width:max-content;
+  max-width:calc(100% - 88px);
+  padding:10px 13px;
+  border:1px solid rgba(255,255,255,.68);
+  border-radius:15px;
+  color:#142333;
+  background:rgba(247,252,255,.78);
+  box-shadow:0 9px 28px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.95);
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);
+  backdrop-filter:blur(20px) saturate(1.4);
+  font-size:clamp(20px,2.1vw,25px);
+  font-weight:850;
+  line-height:1.1;
+  letter-spacing:-.045em;
+  text-shadow:none;
+}
+.teacher-directory-arrow{
+  right:17px;
+  bottom:19px;
+  width:38px;
+  height:38px;
+  border:1px solid rgba(255,255,255,.8);
+  border-radius:50%;
+  color:#142333;
+  background:rgba(247,252,255,.82);
+  box-shadow:0 9px 26px rgba(0,0,0,.16),inset 0 1px 0 white;
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+.teacher-directory-card:hover .teacher-directory-arrow{background:#fff;transform:translate(2px,-2px)}
+@media(max-width:650px){
+  .teacher-directory-page{
+    min-height:100svh;
+    padding:20px 16px 38px;
+    align-items:flex-start;
+    justify-content:flex-start;
+  }
+  .teacher-directory-card{
+    width:min(66vw,250px);
+    max-width:250px;
+    aspect-ratio:4/5.2;
+    padding:7px;
+    border-radius:24px;
+  }
+  .teacher-directory-photo,.teacher-directory-shade{
+    inset:7px;
+    width:calc(100% - 14px);
+    height:calc(100% - 14px);
+    border-radius:18px;
+  }
+  .teacher-directory-name{
+    left:16px;
+    right:51px;
+    bottom:16px;
+    max-width:calc(100% - 76px);
+    padding:8px 10px;
+    border-radius:12px;
+    font-size:clamp(17px,4.7vw,20px);
+  }
+  .teacher-directory-arrow{
+    right:13px;
+    bottom:14px;
+    width:33px;
+    height:33px;
+  }
+}
+@media(max-width:360px){
+  .teacher-directory-card{width:min(70vw,230px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .teacher-directory-card,.teacher-directory-photo,.teacher-directory-arrow{transition:none!important}
+}
