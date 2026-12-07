@@ -82,6 +82,7 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [searchQuery, setSearchQuery] = useState("");
+  const [courseCarouselIndex, setCourseCarouselIndex] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCourse, setModalCourse] = useState<CourseInfo>(courses[0]);
   const [modalTab, setModalTab] = useState<"details" | "enroll">("details");
@@ -164,6 +165,16 @@ export default function Home() {
       .sort((a, b) => (a.status === b.status ? 0 : a.status === "ready" ? -1 : 1))
       .slice(0, 6);
   }, [lessons, normalizedQuery]);
+
+  useEffect(() => {
+    if (filteredCourses.length < 2) return;
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    if (!isDesktop) return;
+    const timer = window.setInterval(() => {
+      setCourseCarouselIndex((current) => (current + 1) % filteredCourses.length);
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [filteredCourses.length]);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("level-academy-theme");
@@ -604,8 +615,8 @@ export default function Home() {
             </button>
           </div>
         ) : (
-          <div className="course-grid">
-            {filteredCourses.map((course) => {
+          <div className="course-grid course-carousel-stage">
+            {filteredCourses.map((course, courseIndex) => {
               const Icon =
                 COURSE_ICONS[course.iconKey ?? course.id] ?? BookOpen;
               const lessonCount =
@@ -614,9 +625,22 @@ export default function Home() {
               const ratingStats = computeCourseRatingStats(course.id, allReviews);
 
               return (
+                {(() => {
+                  const count = filteredCourses.length;
+                  const offset = count
+                    ? ((courseIndex - courseCarouselIndex + count + Math.floor(count / 2)) % count) - Math.floor(count / 2)
+                    : 0;
+                  return (
                 <article
-                  className={`course-card course-card-${course.number}${course.comingSoon ? " course-card-soon" : ""}`}
+                  className={`course-card course-carousel-card course-card-${course.number}${course.comingSoon ? " course-card-soon" : ""}`}
+                  data-offset={offset}
                   key={course.number}
+                  onClick={(event) => {
+                    if (window.matchMedia("(max-width: 767px)").matches && offset !== 0) {
+                      event.preventDefault();
+                      setCourseCarouselIndex(courseIndex);
+                    }
+                  }}
                 >
                   {course.comingSoon && (
                     <span className="course-ribbon" aria-label="Tez kunda">
@@ -687,9 +711,18 @@ export default function Home() {
                     </div>
                   </Link>
                 </article>
+                  );
+                })()}
               );
             })}
           </div>
+          {filteredCourses.length > 1 && (
+            <div className="course-carousel-controls" aria-label="Kurs kartalarini boshqarish">
+              <button type="button" aria-label="Oldingi kurs" onClick={() => setCourseCarouselIndex((current) => (current - 1 + filteredCourses.length) % filteredCourses.length)}>‹</button>
+              <span>{String(courseCarouselIndex + 1).padStart(2, "0")} <i>/</i> {String(filteredCourses.length).padStart(2, "0")}</span>
+              <button type="button" aria-label="Keyingi kurs" onClick={() => setCourseCarouselIndex((current) => (current + 1) % filteredCourses.length)}>›</button>
+            </div>
+          )}
         )}
       </section>
 
