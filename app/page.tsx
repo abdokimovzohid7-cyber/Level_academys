@@ -627,7 +627,7 @@ export default function Home() {
               const startX = courseTouchStartX.current;
               courseTouchStartX.current = null;
               if (startX === null || filteredCourses.length < 2) return;
-              const deltaX = event.changedTouches[0]?.clientX - startX;
+              const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX;
               if (Math.abs(deltaX) > 45) {
                 setCourseCarouselIndex((current) => (current + (deltaX < 0 ? 1 : -1) + filteredCourses.length) % filteredCourses.length);
               }
