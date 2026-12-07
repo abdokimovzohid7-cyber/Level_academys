@@ -220,6 +220,8 @@ export default function Home() {
           <a href="#bundles">Paketlar</a>
           <a href="#corporate">Korporativ</a>
           <a href="#join">Boğlaniş</a>
+          <Link href="/teachers">Ustozlar</Link>
+          <Link href="/help">Yordam</Link>
         </nav>
 
         <div className="header-actions">
@@ -274,6 +276,8 @@ export default function Home() {
           <a href="#join" onClick={() => setMobileOpen(false)}>
             Boğlaniş
           </a>
+          <Link href="/teachers" onClick={() => setMobileOpen(false)}>Ustozlar</Link>
+          <Link href="/help" onClick={() => setMobileOpen(false)}>Savol-javob</Link>
           <button
             className="mobile-theme-toggle"
             type="button"
@@ -1252,6 +1256,8 @@ export default function Home() {
                 <a href="#courses">Kurslar</a>
                 <a href="#experience">Afzalliklar</a>
                 <Link href="/verify">Sertifikat tekşiriş</Link>
+                <Link href="/teachers">Ustozlar</Link>
+                <Link href="/help">Savol-javob va yordam</Link>
                 {user ? (
                   <Link href="/profile">Şaxsiy profil</Link>
                 ) : (
