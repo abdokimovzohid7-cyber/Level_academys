@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, GraduationCap, MessageCircle, Laptop, Monitor,
-  Code2, Car, Sparkles, Award, BookOpen, Users, Target, CheckCircle2,
+  Code2, Car, Sparkles, Award, BookOpen, Target, CheckCircle2,
   MoveUpRight, Lightbulb, Rocket
 } from "lucide-react";
 
