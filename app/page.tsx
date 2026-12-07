@@ -588,9 +588,9 @@ export default function Home() {
             {filteredCourses.map((course) => {
               const Icon =
                 COURSE_ICONS[course.iconKey ?? course.id] ?? BookOpen;
-              const readyLessons = lessons.filter(
-                (l) => l.courseId === course.id && l.status === "ready",
-              ).length;
+              const lessonCount =
+                course.duration.match(/(\\d+)\\s*ta\\s*dars/i)?.[1] ??
+                String(course.modules.length);
               const ratingStats = computeCourseRatingStats(course.id, allReviews);
 
               return (
@@ -606,7 +606,7 @@ export default function Home() {
                   <Link
                     href={`/courses/${course.id}`}
                     className="course-card-trigger"
-                    aria-label={`${course.title} — yuklangan darslarni köriş`}
+                    aria-label={`${course.title} — kurs tafsilotlarini köriş`}
                   >
                     <div className="course-card-top">
                       <span>
@@ -640,6 +640,13 @@ export default function Home() {
                       </div>
                       <h3>{course.title}</h3>
                       <p>{course.description}</p>
+                      <div className="course-card-facts">
+                        <span><BookOpen size={14} /> {lessonCount} ta dars</span>
+                        <span><Layers size={14} /> {course.level}</span>
+                      </div>
+                      <div className="course-card-outcome">
+                        <strong>O‘quv natijasi:</strong> {course.outcomes[0]}
+                      </div>
                       {course.id === "computer" && (
                         <div className="course-bonus-strip">
                           <span className="course-bonus-icon" aria-hidden="true">
@@ -653,11 +660,7 @@ export default function Home() {
                       )}
                     </div>
                     <div className="course-card-footer">
-                      <span className="course-meta-text">
-                        {readyLessons > 0
-                          ? `${readyLessons} ta yuklangan dars · 1 marta tölov`
-                          : `${course.oneTimePrice} · 1 marta tölov`}
-                      </span>
+                      <span className="course-meta-text">{course.oneTimePrice}</span>
                       <span className="course-arrow" aria-hidden="true">
                         <ArrowRight size={18} />
                       </span>
