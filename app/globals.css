@@ -15060,3 +15060,67 @@ html[data-theme="dark"] .teacher-subject-card{background:linear-gradient(145deg,
  .teacher-directory-arrow{right:14px;bottom:17px}
 }
 @media(prefers-reduced-motion:reduce){.teacher-directory-card,.teacher-directory-photo,.teacher-directory-arrow{transition:none!important}}
+
+
+/* Teacher directory: align the first profile card from the upper-left edge */
+.teacher-directory-page{
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  min-height:100svh;
+  padding:clamp(26px,4vh,46px) clamp(20px,5vw,76px) 56px;
+}
+.teacher-directory-card{
+  flex:0 0 auto;
+  width:clamp(270px,25vw,350px);
+  aspect-ratio:4/5.35;
+  margin:0;
+}
+.teacher-directory-photo{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 15%;
+  border-radius:inherit;
+  transform:none;
+}
+.teacher-directory-card:hover .teacher-directory-photo{transform:scale(1.025)}
+.teachers-art-avatar{
+  overflow:hidden;
+  transform:none;
+  border:4px solid rgba(255,255,255,.9);
+  box-sizing:border-box;
+}
+.teachers-art-avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 12%;
+  border-radius:inherit;
+  transform:none;
+}
+.teachers-art-avatar:before{inset:5px;border-radius:inherit}
+.teachers-mentor-visual{overflow:hidden}
+.teachers-mentor-photo{
+  object-fit:cover;
+  object-position:50% 12%;
+  opacity:1;
+}
+@media(max-width:650px){
+  .teacher-directory-page{
+    min-height:100svh;
+    align-items:flex-start;
+    justify-content:flex-start;
+    padding:22px 18px 42px;
+  }
+  .teacher-directory-card{
+    width:min(100%,350px);
+    aspect-ratio:4/5.35;
+    border-width:5px;
+    border-radius:22px;
+  }
+  .teacher-directory-name{left:18px;bottom:20px;font-size:26px}
+  .teacher-directory-arrow{right:13px;bottom:15px}
+}
