@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, GraduationCap, MessageCircle, Laptop, Monitor,
   Code2, Car, Sparkles, Award, BookOpen, Users, Target, CheckCircle2,
-  Play, Star, MoveUpRight, Lightbulb, Rocket
+  MoveUpRight, Lightbulb, Rocket
 } from "lucide-react";
 
 const subjects = [
