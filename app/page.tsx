@@ -837,7 +837,7 @@ export default function Home() {
               const reviewCourse = courses.find((course) => course.id === review.courseId);
               const initials = review.authorName
                 .trim()
-                .split(/\\s+/)
+                .split(/\s+/)
                 .slice(0, 2)
                 .map((part) => part[0] ?? "")
                 .join("")
