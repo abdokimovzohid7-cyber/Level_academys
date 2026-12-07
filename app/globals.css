@@ -15124,3 +15124,13 @@ html[data-theme="dark"] .teacher-subject-card{background:linear-gradient(145deg,
   .teacher-directory-name{left:18px;bottom:20px;font-size:26px}
   .teacher-directory-arrow{right:13px;bottom:15px}
 }
+
+
+/* Mobile teacher card size adjustment */
+@media(max-width:650px){
+ .teacher-directory-page{padding:18px 16px 34px;min-height:100svh}
+ .teacher-directory-card{width:min(68vw,270px);max-width:270px;aspect-ratio:4/5.15;border-width:4px;border-radius:20px}
+ .teacher-directory-name{left:15px;right:48px;bottom:17px;font-size:clamp(19px,5.4vw,24px)}
+ .teacher-directory-arrow{width:32px;height:32px;right:12px;bottom:12px}
+}
+@media(max-width:380px){.teacher-directory-card{width:min(72vw,245px)}}
