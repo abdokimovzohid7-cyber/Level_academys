@@ -14553,3 +14553,57 @@ html[data-theme="dark"] .footer-social-links a:hover {
 .telegram-brand-icon { color: #229ED9; }
 .footer-social-links .telegram-brand-icon { color: #229ED9; }
 .instagram-brand-icon { color: #D94B83; }
+
+
+/* LEVEL Academy public information pages: teacher directory and help center */
+.info-page{min-height:100vh;padding:28px 22px 80px;background:var(--paper,#f7fbff);color:var(--ink,#17364f)}
+.info-page-shell{width:min(1120px,100%);margin:0 auto}
+.info-back-link{display:inline-flex;align-items:center;gap:8px;color:var(--muted,#70899c);font:700 12px 'Manrope',sans-serif;text-decoration:none;margin:8px 0 38px}
+.info-hero,.teachers-hero{padding:clamp(30px,6vw,68px);border:1px solid var(--line,#dceaf3);border-radius:26px;background:linear-gradient(135deg,#eaf7ff,#fff 65%);position:relative;overflow:hidden}
+.info-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#4598bf;font:800 10px 'Manrope',sans-serif;letter-spacing:.16em}
+.info-hero h1,.teachers-hero h1{max-width:780px;margin:20px 0 14px;color:#173b57;font:800 clamp(38px,7vw,68px)/1.04 'Manrope',sans-serif;letter-spacing:-.065em}
+.info-hero h1 em,.teachers-hero h1 em{color:#70b9dc;font-style:normal}
+.info-hero>p,.teachers-hero>p{max-width:650px;margin:0;color:#6c879a;font-size:14px;line-height:1.85}
+.faq-layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:34px;margin-top:34px;align-items:start}
+.faq-aside{position:sticky;top:24px;padding:24px;border:1px solid var(--line,#dceaf3);border-radius:18px;background:var(--surface,#fff)}
+.faq-aside>strong{font:800 17px 'Manrope',sans-serif;color:var(--ink,#17364f)}
+.faq-aside p{font-size:12px;line-height:1.7;color:var(--muted,#7891a3)}
+.faq-aside .button-primary{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:11px;padding:13px 15px}
+.faq-verify-link{display:flex;align-items:center;justify-content:space-between;margin-top:18px;color:#4598bf;font:700 11px 'Manrope';text-decoration:none}
+.faq-groups{display:grid;gap:28px}
+.faq-group-heading{display:flex;align-items:center;gap:13px;margin-bottom:13px}
+.faq-group-heading>span{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e6f5fd;color:#4b9fc4}
+.faq-group-heading small{color:#83a7ba;font:800 9px 'Manrope';letter-spacing:.14em}
+.faq-group-heading h2{margin:3px 0 0;color:var(--ink,#17364f);font:800 21px 'Manrope'}
+.faq-list{border:1px solid var(--line,#dceaf3);border-radius:17px;background:var(--surface,#fff);overflow:hidden}
+.faq-item+.faq-item{border-top:1px solid var(--line,#e5eef4)}
+.faq-item>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 21px;border:0;background:transparent;color:var(--ink,#17364f);text-align:left;font:700 13px 'Manrope';cursor:pointer}
+.faq-item>button svg{flex:0 0 auto;color:#70b9dc;transition:transform .2s}
+.faq-item.is-open>button svg{transform:rotate(180deg)}
+.faq-item>p{margin:-2px 0 0;padding:0 21px 20px;color:var(--muted,#71899b);font-size:12px;line-height:1.85}
+.info-bottom-cta{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:54px;padding:30px 34px;border-radius:20px;background:#173b57;color:white}
+.info-bottom-cta span{font:800 9px 'Manrope';letter-spacing:.15em;color:#9bd8f2}
+.info-bottom-cta h2{margin:8px 0 0;font:800 clamp(20px,3vw,28px) 'Manrope'}
+.info-bottom-cta>a{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 12px 'Manrope';white-space:nowrap}
+.teachers-hero{background:linear-gradient(135deg,#eaf7ff,#fff 72%)}
+.teachers-note{display:flex;align-items:flex-start;gap:14px;max-width:670px;margin-top:32px;padding:18px 20px;border:1px solid #cfe8f5;border-radius:15px;background:rgba(255,255,255,.78);color:#4b9fc4}
+.teachers-note>div{display:grid;gap:6px}
+.teachers-note strong{color:#244a64;font:800 13px 'Manrope'}
+.teachers-note span{color:#6c879a;font-size:11px;line-height:1.7}
+.teachers-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
+.teachers-values article{padding:24px;border:1px solid var(--line,#dceaf3);border-radius:17px;background:var(--surface,#fff)}
+.teachers-values article>span{color:#78bddd;font:800 11px 'Manrope';letter-spacing:.1em}
+.teachers-values h2{margin:25px 0 8px;color:var(--ink,#17364f);font:800 18px 'Manrope'}
+.teachers-values p{margin:0;color:var(--muted,#71899b);font-size:12px;line-height:1.75}
+html[data-theme="dark"] .info-page{background:#0c1723;color:#e4f3fb}
+html[data-theme="dark"] .info-hero,html[data-theme="dark"] .teachers-hero{background:linear-gradient(135deg,#142d40,#102131);border-color:#294457}
+html[data-theme="dark"] .info-hero h1,html[data-theme="dark"] .teachers-hero h1{color:#e4f3fb}
+html[data-theme="dark"] .info-hero>p,html[data-theme="dark"] .teachers-hero>p{color:#a6bdcc}
+html[data-theme="dark"] .faq-aside,html[data-theme="dark"] .faq-list,html[data-theme="dark"] .teachers-values article{background:#122536;border-color:#294457}
+html[data-theme="dark"] .faq-aside>strong,html[data-theme="dark"] .faq-group-heading h2,html[data-theme="dark"] .faq-item>button,html[data-theme="dark"] .teachers-values h2{color:#e4f3fb}
+html[data-theme="dark"] .faq-aside p,html[data-theme="dark"] .faq-item>p,html[data-theme="dark"] .teachers-values p{color:#a6bdcc}
+html[data-theme="dark"] .faq-item+.faq-item{border-color:#294457}
+html[data-theme="dark"] .teachers-note{background:#132b3d;border-color:#345368}
+html[data-theme="dark"] .teachers-note strong{color:#e4f3fb}
+html[data-theme="dark"] .teachers-note span{color:#a6bdcc}
+@media(max-width:760px){.info-page{padding:18px 14px 54px}.info-back-link{margin:8px 0 22px}.info-hero,.teachers-hero{padding:28px 22px;border-radius:20px}.faq-layout{grid-template-columns:1fr;gap:24px}.faq-aside{position:static}.teachers-values{grid-template-columns:1fr;gap:11px}.teachers-values article{padding:20px}.teachers-values h2{margin:13px 0 6px}.info-bottom-cta{align-items:flex-start;flex-direction:column;padding:24px}.faq-item>button{padding:17px}.faq-item>p{padding:0 17px 18px}}
