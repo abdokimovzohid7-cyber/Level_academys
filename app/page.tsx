@@ -90,6 +90,7 @@ export default function Home() {
   const [corpContactPhone, setCorpContactPhone] = useState("");
   const [corpCourseId, setCorpCourseId] = useState("computer");
   const [corpSeats, setCorpSeats] = useState(10);
+  const [corpModalOpen, setCorpModalOpen] = useState(false);
   const [corpNote, setCorpNote] = useState("");
   const [corpSubmitting, setCorpSubmitting] = useState(false);
   const [corpError, setCorpError] = useState("");
@@ -887,7 +888,23 @@ export default function Home() {
       </section>
 
       <section className="corporate-section section-wrap" id="corporate">
-        <div className="corporate-grid">
+        <button type="button" className="corporate-entry-card" onClick={() => setCorpModalOpen(true)}>
+          <span className="corporate-entry-icon"><Building2 size={25}/></span>
+          <span className="corporate-entry-copy">
+            <small>LEVEL ACADEMY · BIZNES UCHUN</small>
+            <strong>Korporativ ta’lim va jamoaviy xarid</strong>
+            <span>Kompaniya va jamoangiz uchun maxsus chegirmalar, qulay hisob-kitob hamda alohida voucherlar.</span>
+          </span>
+          <span className="corporate-entry-action">Taklifni ko‘rish <ArrowRight size={17}/></span>
+        </button>
+        {corpModalOpen && (
+          <div className="corporate-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCorpModalOpen(false); }}>
+            <div className="corporate-modal-panel" role="dialog" aria-modal="true" aria-labelledby="corporate-modal-title">
+              <div className="corporate-modal-topbar">
+                <div><small>LEVEL ACADEMY · KORPORATIV XIZMAT</small><h2 id="corporate-modal-title">Jamoaviy xarid</h2></div>
+                <button type="button" className="corporate-modal-close" onClick={() => setCorpModalOpen(false)} aria-label="Oynani yopish"><X size={20}/></button>
+              </div>
+                      <div className="corporate-grid">
           <div className="corporate-info-col">
             <div className="section-kicker">05 / KORPORATIV TA’LIM VA JAMOAVIY XARID</div>
             <h2>
@@ -1152,6 +1169,9 @@ export default function Home() {
             )}
           </div>
         </div>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="join section-wrap" id="join">
