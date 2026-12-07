@@ -1184,7 +1184,7 @@ export default function Home() {
               </a>
               <a
                 className="header-login social-instagram-link"
-                href="https://instagram.com/level_course"
+                href="https://www.instagram.com/level.course?cnvx=c204M3pubTMwM3F2"
                 target="_blank"
                 rel="noreferrer"
               >
@@ -1240,7 +1240,7 @@ export default function Home() {
                   <Send size={17} />
                   <span>Telegram</span>
                 </a>
-                <a href="https://instagram.com/level_course" target="_blank" rel="noreferrer" aria-label="Instagram sahifa">
+                <a href="https://www.instagram.com/level.course?cnvx=c204M3pubTMwM3F2" target="_blank" rel="noreferrer" aria-label="Instagram sahifa">
                   <Instagram size={17} />
                   <span>Instagram</span>
                 </a>
