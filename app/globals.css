@@ -15134,3 +15134,104 @@ html[data-theme="dark"] .teacher-subject-card{background:linear-gradient(145deg,
  .teacher-directory-arrow{width:32px;height:32px;right:12px;bottom:12px}
 }
 @media(max-width:380px){.teacher-directory-card{width:min(72vw,245px)}}
+
+
+/* Floating Glass teacher card — soft translucent frame and layered depth */
+.teacher-directory-page{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(193,224,242,.28),transparent 42%),
+    radial-gradient(ellipse at 90% 82%,rgba(205,218,235,.30),transparent 44%);
+}
+.teacher-directory-card{
+  box-sizing:border-box;
+  padding:9px;
+  border:1px solid rgba(255,255,255,.88);
+  border-radius:30px;
+  background:rgba(255,255,255,.42);
+  -webkit-backdrop-filter:blur(22px) saturate(1.25);
+  backdrop-filter:blur(22px) saturate(1.25);
+  box-shadow:
+    0 28px 70px rgba(39,64,88,.15),
+    0 8px 22px rgba(39,64,88,.08),
+    inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,background .4s;
+}
+.teacher-directory-card:hover{
+  transform:translateY(-7px);
+  background:rgba(255,255,255,.58);
+  box-shadow:0 38px 82px rgba(39,64,88,.20),0 10px 25px rgba(39,64,88,.09),inset 0 1px 0 white;
+}
+.teacher-directory-photo{
+  inset:9px;
+  width:calc(100% - 18px);
+  height:calc(100% - 18px);
+  border-radius:22px;
+  object-position:50% 13%;
+}
+.teacher-directory-shade{
+  inset:9px;
+  border-radius:22px;
+  background:linear-gradient(180deg,transparent 40%,rgba(9,22,32,.06) 57%,rgba(9,22,32,.65) 100%);
+}
+.teacher-directory-name{
+  left:23px;
+  right:62px;
+  bottom:23px;
+  width:max-content;
+  max-width:calc(100% - 90px);
+  padding:11px 15px;
+  border:1px solid rgba(255,255,255,.58);
+  border-radius:16px;
+  color:#17232d;
+  background:rgba(255,255,255,.76);
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);
+  backdrop-filter:blur(18px) saturate(1.35);
+  box-shadow:0 8px 25px rgba(12,28,40,.12),inset 0 1px 0 rgba(255,255,255,.9);
+  text-shadow:none;
+  letter-spacing:-.045em;
+}
+.teacher-directory-arrow{
+  right:22px;
+  bottom:25px;
+  width:42px;
+  height:42px;
+  border:1px solid rgba(255,255,255,.82);
+  background:rgba(255,255,255,.76);
+  color:#17232d;
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+  box-shadow:0 8px 24px rgba(12,28,40,.12),inset 0 1px 0 white;
+}
+.teacher-directory-card:hover .teacher-directory-arrow{
+  background:rgba(255,255,255,.94);
+}
+@media(max-width:650px){
+  .teacher-directory-card{
+    width:min(68vw,270px);
+    max-width:270px;
+    aspect-ratio:4/5.15;
+    padding:7px;
+    border-radius:24px;
+  }
+  .teacher-directory-photo,.teacher-directory-shade{
+    inset:7px;
+    width:calc(100% - 14px);
+    height:calc(100% - 14px);
+    border-radius:18px;
+  }
+  .teacher-directory-name{
+    left:17px;
+    bottom:17px;
+    right:52px;
+    max-width:calc(100% - 78px);
+    padding:8px 10px;
+    border-radius:12px;
+    font-size:clamp(17px,4.8vw,21px);
+  }
+  .teacher-directory-arrow{
+    right:15px;
+    bottom:16px;
+    width:34px;
+    height:34px;
+  }
+}
