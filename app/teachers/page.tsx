@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, GraduationCap, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, GraduationCap, MessageCircle, Laptop, Monitor, Code2, Car } from "lucide-react";
+
+const subjects = [
+  { icon: Laptop, title: "Kompyuter savodxonligi", text: "Kompyuterdan samarali va ishonchli foydalanish asoslari." },
+  { icon: Monitor, title: "Microsoft Office", text: "Word, Excel va PowerPoint dasturlarida amaliy ishlash." },
+  { icon: Code2, title: "Frontend dasturlash", text: "Veb-sahifalar yaratish va zamonaviy frontend ko‘nikmalari." },
+  { icon: Car, title: "Yo‘l harakati qoidalari", text: "Yo‘l harakati qoidalarini tushunish va o‘rganish." },
+];
 
 export default function TeachersPage() {
   return (
@@ -9,8 +16,32 @@ export default function TeachersPage() {
         <section className="teachers-hero">
           <span className="info-eyebrow"><GraduationCap size={15}/> LEVEL ACADEMY JAMOASI</span>
           <h1>Bilim ulashadigan <em>ustozlar.</em></h1>
-          <p>Har bir kuchli natija ortida tajriba, e’tibor va to‘g‘ri yo‘l-yo‘riq bor. Ustozlarimiz haqidagi tasdiqlangan ma’lumotlar shu sahifada jamlanadi.</p>
-          <div className="teachers-note"><Sparkles size={19}/><div><strong>Ustozlar profillari tayyorlanmoqda</strong><span>Ism-sharif, mutaxassislik, tajriba va olib boradigan kurslar bo‘yicha ma’lumotlar tasdiqlangach, bu yerda alohida profillar ko‘rinadi.</span></div></div>
+          <p>LEVEL Academy’da bilim va amaliy ko‘nikmalarni rivojlantirishga yo‘naltirilgan ta’lim.</p>
+        </section>
+        <section className="teacher-profile-card">
+          <div className="teacher-profile-visual" aria-label="Abdokimov Zoxid profil belgisi">
+            <div className="teacher-profile-initials">AZ</div>
+            <span className="teacher-profile-status"><span/> LEVEL ACADEMY USTOZI</span>
+          </div>
+          <div className="teacher-profile-content">
+            <span className="teacher-profile-kicker">USTOZ PROFILI</span>
+            <h2>Abdokimov Zoxid</h2>
+            <p className="teacher-profile-role">Dasturchi va raqamli savodxonlik yo‘nalishlari ustozi</p>
+            <div className="teacher-experience"><strong>6+</strong><span>yillik tajriba</span></div>
+            <p className="teacher-profile-bio">Kompyuter savodxonligi, Microsoft Office dasturlari, Frontend dasturlash hamda yo‘l harakati qoidalari bo‘yicha ta’lim beradi.</p>
+            <a className="teacher-contact-link" href="https://t.me/level_course" target="_blank" rel="noreferrer">Ustoz bilan bog‘lanish <ArrowRight size={16}/></a>
+          </div>
+        </section>
+        <section className="teacher-subject-section">
+          <div className="teacher-section-heading"><span>TA’LIM YO‘NALISHLARI</span><h2>O‘rgatiladigan fanlar</h2></div>
+          <div className="teacher-subject-grid">
+            {subjects.map(({ icon: Icon, title, text }) => (
+              <article className="teacher-subject-card" key={title}>
+                <span className="teacher-subject-icon"><Icon size={21}/></span>
+                <h3>{title}</h3><p>{text}</p>
+              </article>
+            ))}
+          </div>
         </section>
         <section className="teachers-values">
           <article><span>01</span><h2>Amaliy tajriba</h2><p>Nazariy bilimni amaliy mashg‘ulotlar bilan mustahkamlashga e’tibor.</p></article>
