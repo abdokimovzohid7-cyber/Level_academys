@@ -6,6 +6,10 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
+  Users,
+  BookOpenCheck,
+  Clock3,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
@@ -763,6 +767,42 @@ function PortalContent() {
               )}
             </div>
 
+            {workspaceMode === "instructor" && (
+              <section className="teacher-dashboard-overview" aria-label="Ustoz boshqaruv paneli">
+                <div className="teacher-dashboard-intro">
+                  <div>
+                    <span className="teacher-dashboard-eyebrow"><Sparkles size={14}/> TEACHER WORKSPACE</span>
+                    <h2>Bugun nimadan boshlaymiz?</h2>
+                    <p>Kurslaringiz, videodarslar va o‘quv jarayonini bitta joydan boshqaring.</p>
+                  </div>
+                  <div className="teacher-dashboard-date"><span>LEVEL ACADEMY</span><strong>USTOZ STUDIYASI</strong></div>
+                </div>
+                <div className="teacher-dashboard-stats">
+                  <article className="teacher-stat-card stat-blue">
+                    <span className="teacher-stat-icon"><BookOpenCheck size={19}/></span>
+                    <div><small>Jami darslar</small><strong>{lessons.length}</strong><span>{lessons.filter((lesson) => lesson.status === "ready").length} ta dars tayyor</span></div>
+                  </article>
+                  <article className="teacher-stat-card stat-violet">
+                    <span className="teacher-stat-icon"><Users size={19}/></span>
+                    <div><small>Ro‘yxatdan o‘tganlar</small><strong>{enrollments.length}</strong><span>kurs yozuvlari</span></div>
+                  </article>
+                  <article className="teacher-stat-card stat-mint">
+                    <span className="teacher-stat-icon"><ClipboardCheck size={19}/></span>
+                    <div><small>Test urinishlari</small><strong>{attempts.length}</strong><span>o‘quvchi natijalari</span></div>
+                  </article>
+                  <article className="teacher-stat-card stat-amber">
+                    <span className="teacher-stat-icon"><Clock3 size={19}/></span>
+                    <div><small>Tayyorlanayotgan</small><strong>{lessons.filter((lesson) => lesson.status !== "ready").length}</strong><span>hali yuklanmagan dars</span></div>
+                  </article>
+                </div>
+                <div className="teacher-dashboard-actions">
+                  <a href="#trial-video"><span className="teacher-action-icon"><Upload size={17}/></span><span><strong>Sinov videosi</strong><small>Bepul tanishuv roligini yangilash</small></span><ArrowRight size={16}/></a>
+                  <a href="#lesson-studio"><span className="teacher-action-icon"><PlusCircle size={17}/></span><span><strong>Dars yaratish</strong><small>Yangi modul va videodars qo‘shish</small></span><ArrowRight size={16}/></a>
+                  <a href="/admin"><span className="teacher-action-icon"><BarChart3 size={17}/></span><span><strong>Akademiya boshqaruvi</strong><small>To‘lovlar va umumiy sozlamalar</small></span><ArrowRight size={16}/></a>
+                </div>
+              </section>
+            )}
+
             <div className="admin-cloud-sync-bar">
               <div className="cloud-sync-info">
                 <Cloud size={18} />
@@ -1027,7 +1067,7 @@ function PortalContent() {
               </aside>
 
               {/* Right Content: Student Player + 20Q Quiz OR Instructor Upload Studio */}
-              <section className="portal-stage-card">
+              <section className="portal-stage-card" id="lesson-studio">
                 {!activeLesson ? (
                   <div className="portal-empty-box">
                     <BookOpen size={30} />
