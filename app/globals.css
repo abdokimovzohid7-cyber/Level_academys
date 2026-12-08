@@ -15612,3 +15612,33 @@ main > .courses .course-carousel-card .course-card-outcome {
 main > .courses .course-carousel-card .course-card-facts {
   color: #28678d !important;
 }
+
+
+/* Mobile header: keep the menu button visible while desktop actions are hidden */
+@media (max-width: 760px) {
+  .site-header .header-actions {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .site-header .header-actions > :not(.mobile-menu) {
+    display: none !important;
+  }
+  .site-header .header-actions .mobile-menu {
+    display: grid !important;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid #dcecf6;
+    border-radius: 12px;
+    background: #fff;
+    color: #17344d;
+  }
+}
+html[data-theme="dark"] .site-header .header-actions .mobile-menu {
+  background: #182b3d;
+  color: #e6f2fa;
+  border-color: #344d63;
+}
