@@ -1887,6 +1887,21 @@ function AdminPanelContent() {
                   </div>
                 </div>
 
+                <div className="admin-quick-actions">
+                  <strong>Tezkor amallar</strong>
+                  <div>
+                    <button type="button" onClick={() => setActiveTab("courses")}>
+                      <BookOpen size={15} /> Kurslarni boshqarish
+                    </button>
+                    <button type="button" onClick={() => setActiveTab("accounts")}>
+                      <Users size={15} /> O‘quvchilarni ko‘rish
+                    </button>
+                    <button type="button" onClick={() => setActiveTab("payments")}>
+                      <CreditCard size={15} /> To‘lovlarni tekshirish
+                    </button>
+                  </div>
+                </div>
+
                 {/* Live Analytics & Charts Dashboard */}
                 <div className="admin-analytics-section">
                   <div className="admin-card-panel">
