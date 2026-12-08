@@ -282,7 +282,7 @@ function AdminPanelContent() {
         tabParam,
       )
       ? tabParam
-      : "courses",
+      : "overview",
   );
 
   const [lessons, setLessons] = useState<PortalLesson[]>([]);
@@ -1789,7 +1789,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("overview")}
               >
                 <LayoutDashboard size={17} />
-                <span>Umumiy</span>
+                <span>Bosh sahifa</span>
               </button>
               <button
                 type="button"
@@ -1810,7 +1810,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("accounts")}
               >
                 <Users size={17} />
-                <span>Hisoblar</span>
+                <span>O‘quvchilar</span>
                 <em className="admin-nav-count">{mergedAccounts.length}</em>
               </button>
               <button
@@ -1832,7 +1832,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("tools")}
               >
                 <Settings size={17} />
-                <span>Natijalar & Qulayliklar</span>
+                <span>Boshqaruv</span>
               </button>
             </nav>
 
