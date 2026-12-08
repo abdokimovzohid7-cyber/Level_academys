@@ -15566,3 +15566,49 @@ html[data-theme="dark"] .admin-quick-actions button {
     min-height: 38px;
   }
 }
+
+
+/* Course carousel readability fix: keep every card's text fully visible */
+main > .courses .course-carousel-card {
+  background: #ffffff !important;
+  opacity: 1 !important;
+  filter: none !important;
+  color: #17364d;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+main > .courses .course-carousel-card[data-offset="-1"],
+main > .courses .course-carousel-card[data-offset="1"],
+main > .courses .course-carousel-card[data-offset="-2"],
+main > .courses .course-carousel-card[data-offset="2"],
+main > .courses .course-carousel-card[data-offset="-3"],
+main > .courses .course-carousel-card[data-offset="3"] {
+  opacity: 1 !important;
+  filter: none !important;
+}
+main > .courses .course-carousel-card .course-card-trigger {
+  display: block;
+  height: 100%;
+  color: #17364d !important;
+  opacity: 1 !important;
+}
+main > .courses .course-carousel-card .course-card-top,
+main > .courses .course-carousel-card .course-card-content,
+main > .courses .course-carousel-card .course-tag,
+main > .courses .course-carousel-card h3,
+main > .courses .course-carousel-card p,
+main > .courses .course-carousel-card .course-card-facts,
+main > .courses .course-carousel-card .course-card-outcome {
+  opacity: 1 !important;
+}
+main > .courses .course-carousel-card h3 {
+  color: #17364d !important;
+  font-weight: 800;
+}
+main > .courses .course-carousel-card p,
+main > .courses .course-carousel-card .course-card-outcome {
+  color: #587286 !important;
+}
+main > .courses .course-carousel-card .course-card-facts {
+  color: #28678d !important;
+}
