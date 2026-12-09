@@ -74,10 +74,10 @@ function LoginContent() {
     setIsSubmitting(true);
     try {
       const staffResponse = await fetch("/api/auth/admin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "verify", login: identifier.trim(), password }) });
-      const staffData = await staffResponse.json() as { ok?: boolean; displayLogin?: string };
+      const staffData = await staffResponse.json() as { ok?: boolean; role?: "admin" | "instructor"; displayLogin?: string };
       if (staffResponse.ok && staffData.ok) {
         savePortalUser({ name: staffData.displayLogin ?? identifier.trim(), contact: staffData.displayLogin ?? identifier.trim(), role: "instructor", avatarTheme: "cobalt" });
-        router.push("/admin"); return;
+        router.push(staffData.role === "instructor" ? "/portal" : "/admin"); return;
       }
       const firebaseUser = await signInPortalEmail(identifier.trim(), password);
       if (!firebaseUser.emailVerified) { setErrorMsg("Emailingiz hali tasdiqlanmagan. Pochtangizdagi LEVEL Academy havolasini ochib, keyin qayta kiring."); setIsSubmitting(false); return; }
