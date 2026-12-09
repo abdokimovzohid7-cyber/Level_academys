@@ -8,15 +8,11 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  GraduationCap,
-  KeyRound,
   Lock,
   LogIn,
   Mail,
   Moon,
-  ShieldCheck,
   Sun,
-  UserCheck,
 } from "lucide-react";
 import AuthPromoShowcase from "@/app/components/AuthPromoShowcase";
 import { useStickyHeaderScrolled } from "@/app/components/HeaderProfileMenu";
@@ -170,7 +166,7 @@ function LoginContent() {
               <span className="section-kicker">01 / HISOBGA KIRIŞ</span>
               <h1>Xuş kelibsiz</h1>
               <p>
-                "Login va parolingiz bilan shaxsiy kabinetingizga kiring."
+                Login va parolingiz bilan shaxsiy kabinetingizga kiring.
               </p>
             </div>
 
@@ -234,7 +230,7 @@ function LoginContent() {
               className="button-primary auth-submit-btn auth-animated-btn"
             >
               <LogIn size={17} className="btn-icon-pop" />
-              "Hisobga kirish"
+              Hisobga kirish
               <ArrowRight size={17} className="btn-icon-shift" />
             </button>
 
@@ -269,8 +265,7 @@ function LoginContent() {
               Google bilan davom etiş
             </button>
 
- && (
-              <div className="auth-switch-foot">
+            <div className="auth-switch-foot">
                 <span>Hali hisobingiz yöqmi?</span>
                 <Link
                   href={
@@ -284,7 +279,7 @@ function LoginContent() {
                 >
                   Röyxatdan ötiş <ArrowRight size={14} />
                 </Link>
-              </div>}
+            </div>
           </form>
         </div>
       </div>
