@@ -16662,3 +16662,47 @@ main > .courses .course-carousel-card[data-offset="0"] {
     max-width: 360px !important;
   }
 }
+
+
+/* FINAL CHARACTER FIT: the transparent PNG's visible character is left-heavy.
+   Scale the foreground image slightly down and shift its visual subject inward,
+   without moving or resizing the scenic stage/background. */
+.hero-art .hero-anime-wrap .hero-anime-image {
+  left: 55% !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: 90% !important;
+  height: 90% !important;
+  max-width: none !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  transform: translateX(-50%) !important;
+}
+.hero-art .hero-anime-wrap .hero-anime-edge-light {
+  left: 55% !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: 90% !important;
+  height: 90% !important;
+  max-width: none !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  transform: translateX(-50%) !important;
+}
+@media (max-width: 760px) {
+  .hero-art .hero-anime-wrap .hero-anime-image,
+  .hero-art .hero-anime-wrap .hero-anime-edge-light {
+    left: 57% !important;
+    width: 86% !important;
+    height: 88% !important;
+    transform: translateX(-50%) !important;
+  }
+}
+@media (max-width: 390px) {
+  .hero-art .hero-anime-wrap .hero-anime-image,
+  .hero-art .hero-anime-wrap .hero-anime-edge-light {
+    left: 57% !important;
+    width: 84% !important;
+    height: 86% !important;
+  }
+}
