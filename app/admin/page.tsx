@@ -189,6 +189,7 @@ const ICON_OPTIONS: Array<{ key: string; label: string }> = [
   { key: "traffic", label: "Yöl harakati" },
   { key: "frontend", label: "Frontend kod" },
   { key: "backend", label: "Backend server" },
+  { key: "cybersecurity", label: "Kiberxavfsizlik" },
   { key: "book", label: "Umumiy fan" },
   { key: "design", label: "Dizayn" },
   { key: "business", label: "Biznes" },
