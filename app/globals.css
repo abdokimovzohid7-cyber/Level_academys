@@ -15932,3 +15932,19 @@ main > .courses .course-carousel-card[data-offset="-3"] {
   }
   .course-carousel-controls { position: relative !important; z-index: 20 !important; }
 }
+
+
+/* Mobile deck: never show cards peeking from the left edge */
+@media (max-width: 767px) {
+  main > .courses .course-carousel-card[data-offset^="-"] {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateX(-180px) scale(.78) !important;
+    z-index: 0 !important;
+  }
+  main > .courses .course-carousel-stage {
+    overflow: hidden !important;
+    clip-path: inset(0 0 0 0) !important;
+  }
+}
