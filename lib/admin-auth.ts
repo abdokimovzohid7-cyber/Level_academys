@@ -129,7 +129,7 @@ export function signAdminToken(displayLogin: string): string {
   const payload = Buffer.from(
     JSON.stringify({
       sub: displayLogin,
-      role: "instructor",
+      role: "admin",
       exp: Date.now() + 1000 * 60 * 60 * 12,
     }),
     "utf8",
@@ -141,7 +141,7 @@ export function signAdminToken(displayLogin: string): string {
   return `${payload}.${sig}`;
 }
 
-export function verifyAdminToken(token: string): { valid: boolean; login?: string } {
+export function verifyAdminToken(token: string): { valid: boolean; login?: string; role?: "admin" | "instructor" } {
   const parts = token.split(".");
   if (parts.length !== 2) return { valid: false };
   const [payload, sig] = parts;
@@ -163,14 +163,14 @@ export function verifyAdminToken(token: string): { valid: boolean; login?: strin
       exp?: number;
     };
     if (
-      parsed.role !== "instructor" ||
+      (parsed.role !== "admin" && parsed.role !== "instructor") ||
       typeof parsed.exp !== "number" ||
       parsed.exp < Date.now() ||
       typeof parsed.sub !== "string"
     ) {
       return { valid: false };
     }
-    return { valid: true, login: parsed.sub };
+    return { valid: true, login: parsed.sub, role: parsed.role };
   } catch {
     return { valid: false };
   }
