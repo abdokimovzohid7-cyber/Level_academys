@@ -640,15 +640,23 @@ export default function Home() {
             className="course-grid course-carousel-stage"
             onMouseEnter={() => setCourseCarouselPaused(true)}
             onMouseLeave={() => setCourseCarouselPaused(false)}
-            onTouchStart={(event) => { courseTouchStartX.current = event.touches[0]?.clientX ?? null; }}
-            onTouchEnd={(event) => {
+            onPointerDown={(event) => {
+              courseTouchStartX.current = event.clientX;
+              setCourseCarouselPaused(true);
+            }}
+            onPointerUp={(event) => {
               const startX = courseTouchStartX.current;
               courseTouchStartX.current = null;
+              setCourseCarouselPaused(false);
               if (startX === null || filteredCourses.length < 2) return;
-              const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX;
-              if (Math.abs(deltaX) > 45) {
+              const deltaX = event.clientX - startX;
+              if (Math.abs(deltaX) > 35) {
                 setCourseCarouselIndex((current) => (current + (deltaX < 0 ? 1 : -1) + filteredCourses.length) % filteredCourses.length);
               }
+            }}
+            onPointerCancel={() => {
+              courseTouchStartX.current = null;
+              setCourseCarouselPaused(false);
             }}
           >
             {filteredCourses.map((course, courseIndex) => {
