@@ -638,8 +638,6 @@ export default function Home() {
           <>
           <div
             className="course-grid course-carousel-stage"
-            onMouseEnter={() => setCourseCarouselPaused(true)}
-            onMouseLeave={() => setCourseCarouselPaused(false)}
             onPointerDown={(event) => {
               courseTouchStartX.current = event.clientX;
               setCourseCarouselPaused(true);
