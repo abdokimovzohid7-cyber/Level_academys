@@ -938,7 +938,7 @@ export const COURSES: CourseInfo[] = [
     description: "Raqamli muhitda qurilmalar, tarmoqlar va shaxsiy ma’lumotlarni himoyalashni o‘rganing.",
     fullDescription:
       "Kiberxavfsizlik asoslari, tarmoq va operatsion tizimlar xavfsizligi, Linux, xavfsiz autentifikatsiya, fishingdan himoyalanish hamda faqat ruxsat etilgan laboratoriya muhitida etik xavfsizlik amaliyotlarini o‘rganish.",
-    image: "/images/course-computer-akiro.png",
+    image: "/images/kiberxavfsizlik.png",
     iconKey: "cybersecurity",
     duration: "Darslar ustoz tomonidan joylanadi",
     level: "Boshlang‘ich",
