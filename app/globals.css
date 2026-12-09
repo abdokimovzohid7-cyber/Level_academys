@@ -16506,3 +16506,33 @@ main > .courses .course-carousel-card[data-offset="0"] {
     display: none !important;
   }
 }
+
+
+/* Mobile hero artwork alignment: keep the foreground character inside the frame */
+@media (max-width: 760px) {
+  .hero-art .art-stage {
+    width: 100% !important;
+    margin-inline: auto !important;
+    overflow: hidden !important;
+  }
+  .hero-art .hero-anime-wrap {
+    left: 56% !important;
+    width: 88% !important;
+    height: 90% !important;
+    max-width: 440px !important;
+  }
+  .hero-art .hero-anime-wrap .hero-anime-image,
+  .hero-art .hero-anime-wrap .hero-anime-edge-light {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+}
+@media (max-width: 390px) {
+  .hero-art .hero-anime-wrap {
+    left: 57% !important;
+    width: 86% !important;
+    height: 88% !important;
+  }
+}
