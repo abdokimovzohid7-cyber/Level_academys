@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("Teacher authentication unavailable:", error);
-    return NextResponse.json({ error: "Ustozlar bazasi sozlanmagan. Administratorga murojaat qiling." }, { status: 503 });
+    // Do not block normal Firebase student sign-in when the optional staff store is unavailable.
   }
   return NextResponse.json({ error: verified.error }, { status: 401 });
 }
