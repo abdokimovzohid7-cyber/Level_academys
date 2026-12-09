@@ -756,7 +756,16 @@ export default function Home() {
           {filteredCourses.length > 1 && (
             <div className="course-carousel-controls" aria-label="Kurs kartalarini boshqarish">
               <button type="button" aria-label="Oldingi kurs" onClick={() => setCourseCarouselIndex((current) => (current - 1 + filteredCourses.length) % filteredCourses.length)}>‹</button>
-              <span>{String(courseCarouselIndex + 1).padStart(2, "0")} <i>/</i> {String(filteredCourses.length).padStart(2, "0")}</span>
+              <div className="course-carousel-progress" aria-live="polite">
+                <span className="course-carousel-count">
+                  {String(courseCarouselIndex + 1).padStart(2, "0")}
+                  <i>/</i>
+                  {String(filteredCourses.length).padStart(2, "0")}
+                </span>
+                <span className="course-carousel-progress-track" aria-hidden="true">
+                  <span style={{ width: `${((courseCarouselIndex + 1) / filteredCourses.length) * 100}%` }} />
+                </span>
+              </div>
               <button type="button" aria-label="Keyingi kurs" onClick={() => setCourseCarouselIndex((current) => (current + 1) % filteredCourses.length)}>›</button>
             </div>
           )}
