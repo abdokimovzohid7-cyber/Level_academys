@@ -10,6 +10,9 @@ import {
   X,
   Sparkles,
   Star,
+  Trophy,
+  Zap,
+  Award,
   Sun,
   Moon,
   Monitor,
@@ -854,6 +857,47 @@ export default function Home() {
               KELAJAGINGIZ UÇUN YARATILGAN <Star size={13} />
             </span>
           </div>
+        </div>
+      </section>
+
+      <section className="platform-features-section section-wrap" aria-labelledby="platform-features-title">
+        <div className="platform-features-heading">
+          <div>
+            <div className="section-kicker">05 / BILIMDAN NATIJAGACHA</div>
+            <h2 id="platform-features-title">O‘rganing. Rivojlaning. <span>Natijangizni ko‘ring.</span></h2>
+            <p>LEVEL Academy’da har bir yutug‘ingiz qayd etiladi va keyingi bosqich sari yo‘l ochadi.</p>
+          </div>
+          <span className="platform-features-mark" aria-hidden="true">LEVEL <b>✦</b></span>
+        </div>
+        <div className="platform-features-grid">
+          <Link href="/profile" className="platform-feature-card feature-leaderboard">
+            <span className="platform-feature-icon"><Trophy size={23} /></span>
+            <span className="platform-feature-number">01 / RATING</span>
+            <strong>Leaderboard</strong>
+            <span className="platform-feature-description">O‘quvchilar reytingini kuzating va TOP-10 safiga kirish uchun harakat qiling.</span>
+            <span className="platform-feature-link">Reytingni ko‘rish <ArrowRight size={15} /></span>
+          </Link>
+          <Link href="/profile" className="platform-feature-card feature-xp">
+            <span className="platform-feature-icon"><Zap size={23} /></span>
+            <span className="platform-feature-number">02 / PROGRESS</span>
+            <strong>XP va Level tizimi</strong>
+            <span className="platform-feature-description">Darslar, testlar va faollik orqali XP yig‘ing, yangi darajalarga ko‘tariling.</span>
+            <span className="platform-feature-link">Progressni ko‘rish <ArrowRight size={15} /></span>
+          </Link>
+          <a href="#courses" className="platform-feature-card feature-quiz">
+            <span className="platform-feature-icon"><BrainCircuit size={23} /></span>
+            <span className="platform-feature-number">03 / KNOWLEDGE</span>
+            <strong>Interactive Quiz</strong>
+            <span className="platform-feature-description">Har bir darsdan keyingi interaktiv testlarda bilimingizni sinab ko‘ring.</span>
+            <span className="platform-feature-link">Kurslarni tanlash <ArrowRight size={15} /></span>
+          </a>
+          <Link href="/profile" className="platform-feature-card feature-certificate">
+            <span className="platform-feature-icon"><Award size={23} /></span>
+            <span className="platform-feature-number">04 / ACHIEVEMENT</span>
+            <strong>Digital Certificate</strong>
+            <span className="platform-feature-description">Kursni muvaffaqiyatli yakunlang va raqamli sertifikatingizni oling.</span>
+            <span className="platform-feature-link">Sertifikatlarim <ArrowRight size={15} /></span>
+          </Link>
         </div>
       </section>
 
