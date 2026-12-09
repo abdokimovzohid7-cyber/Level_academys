@@ -125,11 +125,11 @@ export function verifyAdminCredentials(
   return { ok: true, displayLogin: claimed.displayLogin };
 }
 
-export function signAdminToken(displayLogin: string): string {
+export function signAdminToken(displayLogin: string, role: "admin" | "instructor" = "admin"): string {
   const payload = Buffer.from(
     JSON.stringify({
       sub: displayLogin,
-      role: "admin",
+      role,
       exp: Date.now() + 1000 * 60 * 60 * 12,
     }),
     "utf8",
