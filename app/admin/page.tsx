@@ -155,7 +155,7 @@ import {
 import { compressCourseImageFile } from "@/lib/avatar-utils";
 import { deleteVideoBlob, saveVideoBlob } from "@/lib/video-storage";
 
-type AdminTab = "overview" | "courses" | "accounts" | "payments" | "tools";
+type AdminTab = "overview" | "courses" | "accounts" | "teachers" | "payments" | "tools";
 
 interface CourseDraft {
   id: CourseId | null;
@@ -279,7 +279,7 @@ function AdminPanelContent() {
 
   const [activeTab, setActiveTab] = useState<AdminTab>(
     tabParam &&
-      ["overview", "courses", "accounts", "payments", "tools"].includes(
+      ["overview", "courses", "accounts", "teachers", "payments", "tools"].includes(
         tabParam,
       )
       ? tabParam
@@ -323,6 +323,16 @@ function AdminPanelContent() {
   const [pendingDeleteAccountId, setPendingDeleteAccountId] = useState<
     string | null
   >(null);
+
+  // Teacher account management
+  const [teachers, setTeachers] = useState<Array<{ id: string; login: string; displayName: string; active: boolean; createdAt?: string | null }>>([]);
+  const [teacherName, setTeacherName] = useState("");
+  const [teacherLogin, setTeacherLogin] = useState("");
+  const [teacherPassword, setTeacherPassword] = useState("");
+  const [teacherFeedback, setTeacherFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [teachersLoading, setTeachersLoading] = useState(false);
+  const [adminSessionReady, setAdminSessionReady] = useState(false);
+  const [adminSessionValid, setAdminSessionValid] = useState(false);
 
   // Payments management state
   const [priceEdits, setPriceEdits] = useState<Record<string, string>>({});
@@ -578,6 +588,74 @@ function AdminPanelContent() {
 
   const toggleTheme = () =>
     setTheme((current) => (current === "light" ? "dark" : "light"));
+
+  useEffect(() => {
+    let active = true;
+    async function checkAdminSession() {
+      try {
+        const response = await fetch("/api/auth/admin?session=1", { credentials: "same-origin", cache: "no-store" });
+        const data = await response.json() as { authenticated?: boolean; role?: string };
+        if (active) {
+          setAdminSessionValid(Boolean(response.ok && data.authenticated && data.role === "admin"));
+          setAdminSessionReady(true);
+        }
+      } catch {
+        if (active) { setAdminSessionValid(false); setAdminSessionReady(true); }
+      }
+    }
+    checkAdminSession();
+    return () => { active = false; };
+  }, []);
+
+  const loadTeachers = async () => {
+    setTeachersLoading(true);
+    try {
+      const response = await fetch("/api/admin/teachers", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json() as { teachers?: typeof teachers; error?: string };
+      if (!response.ok) throw new Error(data.error || "Ustozlar ro‘yxatini olib bo‘lmadi.");
+      setTeachers(data.teachers ?? []);
+    } catch (error) {
+      setTeacherFeedback({ type: "error", text: error instanceof Error ? error.message : "Ustozlar ro‘yxatini olib bo‘lmadi." });
+    } finally { setTeachersLoading(false); }
+  };
+
+  useEffect(() => {
+    if (adminSessionValid) loadTeachers();
+  }, [adminSessionValid]);
+
+  const createTeacher = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setTeacherFeedback(null);
+    try {
+      const response = await fetch("/api/admin/teachers", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: teacherName, login: teacherLogin, password: teacherPassword }),
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Ustoz hisobini yaratib bo‘lmadi.");
+      setTeacherName(""); setTeacherLogin(""); setTeacherPassword("");
+      setTeacherFeedback({ type: "success", text: "Ustoz hisobi yaratildi. Login va vaqtinchalik parolni xavfsiz yetkazing." });
+      await loadTeachers();
+    } catch (error) {
+      setTeacherFeedback({ type: "error", text: error instanceof Error ? error.message : "Ustoz hisobini yaratib bo‘lmadi." });
+    }
+  };
+
+  const toggleTeacher = async (login: string, active: boolean) => {
+    try {
+      const response = await fetch("/api/admin/teachers", {
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ login, active }),
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Ustoz holatini o‘zgartirib bo‘lmadi.");
+      await loadTeachers();
+    } catch (error) {
+      setTeacherFeedback({ type: "error", text: error instanceof Error ? error.message : "Ustoz holatini o‘zgartirib bo‘lmadi." });
+    }
+  };
 
   const readyLessonsCount = useMemo(
     () => lessons.filter((l) => l.status === "ready").length,
@@ -1632,7 +1710,7 @@ function AdminPanelContent() {
       <div className="portal-container section-wrap admin-container">
         {!hydrated ? (
           <div className="portal-loading">Admin paneli yuklanmoqda...</div>
-        ) : !user || user.role !== "instructor" ? (
+        ) : !user || user.role !== "instructor" || (!adminSessionValid && !isGoogleAdminEmail(auth.currentUser?.email)) ? (
           <section className="portal-auth-layout" aria-label="Admin paneliga kiriş">
             <div className="portal-auth-intro">
               <div className="section-kicker">LEVEL ACADEMY / ADMIN PANELI</div>
@@ -1672,7 +1750,7 @@ function AdminPanelContent() {
 
               <div className="portal-gate-actions">
                 <Link
-                  href="/login?role=instructor&next=/admin"
+                  href="/login"
                   className="button-primary auth-animated-btn"
                 >
                   <ShieldCheck size={16} className="btn-icon-pop" />
@@ -1813,6 +1891,17 @@ function AdminPanelContent() {
                 <Users size={17} />
                 <span>O‘quvchilar</span>
                 <em className="admin-nav-count">{mergedAccounts.length}</em>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "teachers"}
+                className={`admin-nav-btn ${activeTab === "teachers" ? "is-active" : ""}`}
+                onClick={() => setActiveTab("teachers")}
+              >
+                <UserCheck size={17} />
+                <span>Ustozlar</span>
+                <em className="admin-nav-count">{teachers.length}</em>
               </button>
               <button
                 type="button"
@@ -3286,6 +3375,69 @@ function AdminPanelContent() {
                     )}
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* TEACHER ACCOUNTS */}
+            {activeTab === "teachers" && (
+              <div className="admin-section-stack">
+                <div className="admin-card-panel">
+                  <div className="admin-panel-head">
+                    <div>
+                      <span className="section-kicker">JAMOA BOSHQARUVI</span>
+                      <h2>Yangi ustoz hisobini yaratish</h2>
+                      <p>Ustoz umumiy kirish sahifasidan o‘z login va paroli bilan kiradi.</p>
+                    </div>
+                    <button type="button" className="admin-compact-save" onClick={loadTeachers} disabled={teachersLoading}>
+                      <RefreshCw size={15} /> Yangilash
+                    </button>
+                  </div>
+                  <form className="admin-form-grid" onSubmit={createTeacher}>
+                    <label className="enroll-field">
+                      <span>Ustozning ism-familiyasi</span>
+                      <input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Masalan: Aziz Karimov" minLength={2} maxLength={80} required />
+                    </label>
+                    <label className="enroll-field">
+                      <span>Login</span>
+                      <input value={teacherLogin} onChange={(e) => setTeacherLogin(e.target.value)} placeholder="aziz.karimov" minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]+" required />
+                    </label>
+                    <label className="enroll-field">
+                      <span>Vaqtinchalik parol (kamida 10 belgi)</span>
+                      <input type="password" value={teacherPassword} onChange={(e) => setTeacherPassword(e.target.value)} placeholder="Kuchli vaqtinchalik parol" minLength={10} maxLength={128} autoComplete="new-password" required />
+                    </label>
+                    <button type="submit" className="button-primary admin-compact-save">
+                      <Plus size={16} /> Ustoz hisobini yaratish
+                    </button>
+                  </form>
+                  {teacherFeedback && (
+                    <div className={`studio-feedback ${teacherFeedback.type === "error" ? "is-error" : "is-success"}`}>{teacherFeedback.text}</div>
+                  )}
+                </div>
+                <div className="admin-card-panel">
+                  <div className="admin-panel-head">
+                    <div><span className="section-kicker">USTOZLAR RO‘YXATI</span><h2>Faol va vaqtincha o‘chirilgan hisoblar</h2></div>
+                    <span className="admin-nav-count">{teachers.length} ta</span>
+                  </div>
+                  {teachersLoading ? <div className="portal-loading">Ustozlar yuklanmoqda...</div> : teachers.length === 0 ? (
+                    <div className="course-no-uploads-note"><Users size={17} /><span>Hozircha ustoz hisobi yo‘q. Birinchi ustoz hisobini yuqoridagi shakl orqali yarating.</span></div>
+                  ) : (
+                    <div className="admin-account-list">
+                      {teachers.map((teacher) => (
+                        <div key={teacher.id} className="admin-account-row">
+                          <div className="admin-account-main">
+                            <strong>{teacher.displayName}</strong>
+                            <span>@{teacher.login}</span>
+                            <small>{teacher.active ? "Faol hisob" : "Kirish vaqtincha bloklangan"}</small>
+                          </div>
+                          <button type="button" className="admin-compact-save" onClick={() => toggleTeacher(teacher.login, !teacher.active)}>
+                            {teacher.active ? <Lock size={14} /> : <Unlock size={14} />}
+                            {teacher.active ? "Bloklash" : "Faollashtirish"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
