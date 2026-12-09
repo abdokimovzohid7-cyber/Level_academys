@@ -15831,3 +15831,44 @@ main > .courses .course-carousel-card[data-offset="-3"] {
 @media (prefers-reduced-motion: reduce) {
   main > .courses .course-carousel-card { transition: none !important; }
 }
+
+
+/* Desktop-only orbit: make neighboring cards visibly travel around the active card */
+@media (min-width: 1101px) {
+  main > .courses .course-carousel-stage {
+    height: 590px !important;
+    min-height: 590px !important;
+    max-width: 1320px !important;
+    overflow: visible !important;
+  }
+  main > .courses .course-carousel-card {
+    width: 360px !important;
+    height: 440px !important;
+    min-height: 440px !important;
+  }
+  main > .courses .course-carousel-card[data-offset="0"] {
+    transform: translateX(-50%) translateY(0) rotateY(0deg) scale(1.04) !important;
+    opacity: 1 !important;
+  }
+  main > .courses .course-carousel-card[data-offset="1"] {
+    transform: translateX(calc(-50% + 265px)) translateY(28px) rotateY(-19deg) scale(.9) !important;
+    opacity: .92 !important; visibility: visible !important;
+  }
+  main > .courses .course-carousel-card[data-offset="-1"] {
+    transform: translateX(calc(-50% - 265px)) translateY(28px) rotateY(19deg) scale(.9) !important;
+    opacity: .92 !important; visibility: visible !important;
+  }
+  main > .courses .course-carousel-card[data-offset="2"] {
+    transform: translateX(calc(-50% + 465px)) translateY(62px) rotateY(-26deg) scale(.78) !important;
+    opacity: .55 !important; visibility: visible !important;
+  }
+  main > .courses .course-carousel-card[data-offset="-2"] {
+    transform: translateX(calc(-50% - 465px)) translateY(62px) rotateY(26deg) scale(.78) !important;
+    opacity: .55 !important; visibility: visible !important;
+  }
+  main > .courses .course-carousel-card[data-offset="3"],
+  main > .courses .course-carousel-card[data-offset="-3"] {
+    opacity: .18 !important;
+    visibility: visible !important;
+  }
+}
