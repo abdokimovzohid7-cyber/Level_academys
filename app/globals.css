@@ -15872,3 +15872,63 @@ main > .courses .course-carousel-card[data-offset="-3"] {
     visibility: visible !important;
   }
 }
+
+
+/* Mobile course cards: layered deck like the supplied reference */
+@media (max-width: 767px) {
+  main > .courses .course-carousel-stage {
+    height: 555px !important;
+    min-height: 555px !important;
+    overflow: hidden !important;
+    position: relative !important;
+    perspective: none !important;
+    touch-action: pan-y !important;
+  }
+  main > .courses .course-carousel-card,
+  main > .courses .course-carousel-card[data-offset="0"] {
+    top: 10px !important;
+    left: 12% !important;
+    right: auto !important;
+    width: 80% !important;
+    max-width: 430px !important;
+    height: 470px !important;
+    min-height: 470px !important;
+    transform-origin: center center !important;
+    border-radius: 24px !important;
+    transition: transform .55s cubic-bezier(.2,.75,.2,1), opacity .4s ease !important;
+  }
+  main > .courses .course-carousel-card[data-offset="0"] {
+    transform: translateX(0) scale(1) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 12 !important;
+    pointer-events: auto !important;
+  }
+  main > .courses .course-carousel-card[data-offset="1"] {
+    transform: translateX(92px) translateY(10px) scale(.94) !important;
+    opacity: .92 !important;
+    visibility: visible !important;
+    z-index: 10 !important;
+  }
+  main > .courses .course-carousel-card[data-offset="2"] {
+    transform: translateX(150px) translateY(20px) scale(.88) !important;
+    opacity: .72 !important;
+    visibility: visible !important;
+    z-index: 8 !important;
+  }
+  main > .courses .course-carousel-card[data-offset="3"] {
+    transform: translateX(198px) translateY(29px) scale(.82) !important;
+    opacity: .4 !important;
+    visibility: visible !important;
+    z-index: 6 !important;
+  }
+  main > .courses .course-carousel-card[data-offset="-1"],
+  main > .courses .course-carousel-card[data-offset="-2"],
+  main > .courses .course-carousel-card[data-offset="-3"] {
+    transform: translateX(-120px) translateY(18px) scale(.84) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    z-index: 1 !important;
+  }
+  .course-carousel-controls { position: relative !important; z-index: 20 !important; }
+}
