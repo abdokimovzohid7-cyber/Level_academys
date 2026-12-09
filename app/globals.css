@@ -16588,3 +16588,77 @@ main > .courses .course-carousel-card[data-offset="0"] {
     height: 100% !important;
   }
 }
+
+
+/* ==========================================================================
+   LEVEL ACADEMY — FINAL HERO ART CENTERING
+   Keep the complete artwork centered at every viewport; remove old 56/57%
+   mobile offsets that pushed the foreground image to the side.
+   ========================================================================== */
+.hero-art {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}
+.hero-art .art-stage {
+  width: min(100%, 580px) !important;
+  max-width: 580px !important;
+  margin-inline: auto !important;
+}
+.hero-art .hero-anime-wrap {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: 0 !important;
+  width: 88% !important;
+  height: 94% !important;
+  max-width: 500px !important;
+  transform: translateX(-50%) !important;
+}
+.hero-art .hero-anime-wrap .hero-anime-image,
+.hero-art .hero-anime-wrap .hero-anime-edge-light {
+  position: absolute !important;
+  inset: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  transform: none !important;
+}
+@media (max-width: 760px) {
+  .hero-art {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+    align-self: center !important;
+    justify-content: center !important;
+  }
+  .hero-art .art-stage {
+    width: 100% !important;
+    max-width: 500px !important;
+    margin-inline: auto !important;
+  }
+  .hero-art .hero-anime-wrap {
+    left: 50% !important;
+    right: auto !important;
+    width: 82% !important;
+    height: 90% !important;
+    max-width: 420px !important;
+    transform: translateX(-50%) !important;
+  }
+}
+@media (max-width: 390px) {
+  .hero-art .hero-anime-wrap {
+    left: 50% !important;
+    width: 78% !important;
+    height: 88% !important;
+    max-width: 360px !important;
+  }
+}
