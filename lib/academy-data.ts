@@ -47,6 +47,7 @@ export const COURSE_PRESET_IMAGES: Array<{ label: string; url: string }> = [
     label: "Backend & API",
     url: "/assets/aistudio/file_00000000c2c081f4b0a67f0a4ae248e7_5a9c0c1c.png",
   },
+  { label: "Kiberxavfsizlik", url: "/images/course-computer-akiro.png" },
 ];
 
 export interface PaymentRecord {
@@ -928,6 +929,28 @@ export const COURSES: CourseInfo[] = [
       },
     ],
   },
+  {
+    id: "cybersecurity",
+    number: "08",
+    title: "Kiberxavfsizlik",
+    tag: "YANGI KURS",
+    comingSoon: true,
+    description: "Raqamli muhitda qurilmalar, tarmoqlar va shaxsiy ma’lumotlarni himoyalashni o‘rganing.",
+    fullDescription:
+      "Kiberxavfsizlik asoslari, tarmoq va operatsion tizimlar xavfsizligi, Linux, xavfsiz autentifikatsiya, fishingdan himoyalanish hamda faqat ruxsat etilgan laboratoriya muhitida etik xavfsizlik amaliyotlarini o‘rganish.",
+    image: "/images/course-computer-akiro.png",
+    iconKey: "cybersecurity",
+    duration: "Darslar ustoz tomonidan joylanadi",
+    level: "Boshlang‘ich",
+    format: "Videodars + amaliy laboratoriya",
+    oneTimePrice: "Narx tez kunda",
+    outcomes: [
+      "Shaxsiy ma’lumotlar va akkauntlarni himoyalash",
+      "Tarmoq va Linux xavfsizligi asoslarini tushunish",
+      "Ruxsat etilgan muhitda xavfsizlik zaifliklarini aniqlash",
+    ],
+    modules: [],
+  },
 ];
 
 export const QUIZ_LENGTH = 20;
@@ -1369,7 +1392,9 @@ export function loadCourses(): CourseInfo[] {
     if (!raw) return COURSES;
     const parsed = JSON.parse(raw) as CourseInfo[];
     if (!Array.isArray(parsed) || parsed.length === 0) return COURSES;
-    return parsed;
+    const existingIds = new Set(parsed.map((course) => course.id));
+    const newlyAddedDefaults = COURSES.filter((course) => !existingIds.has(course.id));
+    return newlyAddedDefaults.length > 0 ? [...parsed, ...newlyAddedDefaults] : parsed;
   } catch {
     return COURSES;
   }

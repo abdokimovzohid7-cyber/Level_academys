@@ -24,6 +24,7 @@ import {
   BadgeId,
   BroadcastAnnouncement,
   COURSE_BUNDLES,
+  COURSES,
   CorporateRequestRecord,
   CourseBundleRecord,
   CourseCertificate,
@@ -271,8 +272,13 @@ export async function syncPublicCatalogFromFirestore(): Promise<void> {
           modules: Array.isArray(data.modules) ? data.modules : [],
         };
       });
-      remoteCourses.sort((a, b) => a.number.localeCompare(b.number));
-      saveCourses(remoteCourses);
+      const remoteIds = new Set(remoteCourses.map((course) => course.id));
+      const mergedCourses = [
+        ...remoteCourses,
+        ...COURSES.filter((course) => !remoteIds.has(course.id)),
+      ];
+      mergedCourses.sort((a, b) => a.number.localeCompare(b.number));
+      saveCourses(mergedCourses);
     }
 
     const lessonsSnap = await getDocs(query(collection(db, "lessons"), limit(150)));
@@ -432,41 +438,87 @@ function buildCourseBundleDocPayload(bundle: CourseBundleRecord) {
   };
 }
 
+/**
+ * One-time, non-destructive bootstrap for a new Firestore database.
+ *
+ * Existing cloud collections are authoritative: this function never overwrites
+ * an existing course, lesson, bundle, or payment configuration with browser
+ * localStorage data. Admin edits must use the focused write functions below.
+ */
 export async function syncAllCatalogToFirestore(): Promise<{
   coursesCount: number;
   lessonsCount: number;
+  initialized: string[];
 }> {
   if (!auth.currentUser) {
     throw new Error("Avval Admin Google hisobi bilan ulaning.");
   }
+
+  const [remoteCourses, remoteLessons, remoteBundles, remotePaymentConfig] =
+    await Promise.all([
+      getDocs(query(collection(db, "courses"), limit(100))),
+      getDocs(query(collection(db, "lessons"), limit(300))),
+      getDocs(query(collection(db, "courseBundles"), limit(1))),
+      getDoc(doc(db, "paymentConfig", "public")),
+    ]);
+
   const courses = loadCourses();
   const lessons = loadPortalLessons();
-  const paymentSettings = loadPaymentSettings();
   const bundles = loadCourseBundles();
-
+  const paymentSettings = loadPaymentSettings();
   const batch = writeBatch(db);
-  courses.forEach((course) => {
-    const id = sanitizeFirestoreId(course.id);
-    batch.set(doc(db, "courses", id), buildCourseDocPayload(course));
-  });
-  lessons.forEach((lesson) => {
-    const id = sanitizeFirestoreId(lesson.id);
-    batch.set(doc(db, "lessons", id), buildLessonDocPayload(lesson));
-  });
-  bundles.forEach((bundle) => {
-    const id = sanitizeFirestoreId(bundle.id);
-    batch.set(doc(db, "courseBundles", id), buildCourseBundleDocPayload(bundle));
-  });
-  batch.set(
-    doc(db, "paymentConfig", "public"),
-    buildPaymentConfigPayload(paymentSettings),
-  );
+  const initialized: string[] = [];
+
+  const remoteCourseIds = new Set(remoteCourses.docs.map((item) => item.id));
+  const coursesToCreate = remoteCourses.empty
+    ? courses
+    : courses.filter((course) => !remoteCourseIds.has(sanitizeFirestoreId(course.id)));
+  if (coursesToCreate.length > 0) {
+    coursesToCreate.forEach((course) => {
+      const id = sanitizeFirestoreId(course.id);
+      batch.set(doc(db, "courses", id), buildCourseDocPayload(course));
+    });
+    initialized.push("courses");
+  }
+
+  const remoteLessonIds = new Set(remoteLessons.docs.map((item) => item.id));
+  const lessonsToCreate = remoteLessons.empty
+    ? lessons
+    : lessons.filter((lesson) => !remoteLessonIds.has(sanitizeFirestoreId(lesson.id)));
+  if (lessonsToCreate.length > 0) {
+    lessonsToCreate.forEach((lesson) => {
+      const id = sanitizeFirestoreId(lesson.id);
+      batch.set(doc(db, "lessons", id), buildLessonDocPayload(lesson));
+    });
+    initialized.push("lessons");
+  }
+
+  if (remoteBundles.empty && bundles.length > 0) {
+    bundles.forEach((bundle) => {
+      const id = sanitizeFirestoreId(bundle.id);
+      batch.set(doc(db, "courseBundles", id), buildCourseBundleDocPayload(bundle));
+    });
+    initialized.push("courseBundles");
+  }
+
+  if (!remotePaymentConfig.exists()) {
+    batch.set(
+      doc(db, "paymentConfig", "public"),
+      buildPaymentConfigPayload(paymentSettings),
+    );
+    initialized.push("paymentConfig");
+  }
 
   try {
-    await batch.commit();
-    return { coursesCount: courses.length, lessonsCount: lessons.length };
+    if (initialized.length > 0) await batch.commit();
+    await syncPublicCatalogFromFirestore();
+    return {
+      coursesCount: remoteCourses.size + coursesToCreate.length,
+      lessonsCount: remoteLessons.size + lessonsToCreate.length,
+      initialized,
+    };
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, "courses/lessons/paymentConfig");
+    handleFirestoreError(error, OperationType.WRITE, "catalog/bootstrap");
   }
 }
 

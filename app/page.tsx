@@ -300,6 +300,24 @@ export default function Home() {
             {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
             {theme === "light" ? "Tungi rejim" : "Kunduzgi rejim"}
           </button>
+          {!user && (
+            <>
+              <Link
+                className="mobile-nav-cta"
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+              >
+                Kirish <ArrowRight size={15} />
+              </Link>
+              <Link
+                className="mobile-nav-login"
+                href="/register"
+                onClick={() => setMobileOpen(false)}
+              >
+                Ro‘yxatdan o‘tish
+              </Link>
+            </>
+          )}
           {user && (
             <>
               <Link

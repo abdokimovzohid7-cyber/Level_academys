@@ -189,6 +189,7 @@ const ICON_OPTIONS: Array<{ key: string; label: string }> = [
   { key: "traffic", label: "Yöl harakati" },
   { key: "frontend", label: "Frontend kod" },
   { key: "backend", label: "Backend server" },
+  { key: "cybersecurity", label: "Kiberxavfsizlik" },
   { key: "book", label: "Umumiy fan" },
   { key: "design", label: "Dizayn" },
   { key: "business", label: "Biznes" },
@@ -282,7 +283,7 @@ function AdminPanelContent() {
         tabParam,
       )
       ? tabParam
-      : "courses",
+      : "overview",
   );
 
   const [lessons, setLessons] = useState<PortalLesson[]>([]);
@@ -1074,7 +1075,7 @@ function AdminPanelContent() {
       await refreshCloudAdminData();
       setCloudFeedback({
         type: "success",
-        text: `Google Admin (${fbUser.email}) ulandi! ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars markaziy bazaga sinxronlaşdi.`,
+        text: `Google Admin (${fbUser.email}) ulandi. Bulut bazasi tekshirildi: ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars mavjud. Mavjud bulut yozuvlari ustidan yozilmadi.`
       });
     } catch {
       setCloudFeedback({
@@ -1094,7 +1095,7 @@ function AdminPanelContent() {
       await refreshCloudAdminData();
       setCloudFeedback({
         type: "success",
-        text: `Markaziy baza yangilandi: ${summary.coursesCount} ta kurs, ${summary.lessonsCount} ta dars va buyurtmalar sinxronlaşdi.`,
+        text: `Bulut bazasi tekshirildi: ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars. Mavjud ma’lumotlar saqlab qolindi.`
       });
     } catch (err) {
       setCloudFeedback({
@@ -1789,7 +1790,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("overview")}
               >
                 <LayoutDashboard size={17} />
-                <span>Umumiy</span>
+                <span>Bosh sahifa</span>
               </button>
               <button
                 type="button"
@@ -1810,7 +1811,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("accounts")}
               >
                 <Users size={17} />
-                <span>Hisoblar</span>
+                <span>O‘quvchilar</span>
                 <em className="admin-nav-count">{mergedAccounts.length}</em>
               </button>
               <button
@@ -1832,7 +1833,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("tools")}
               >
                 <Settings size={17} />
-                <span>Natijalar & Qulayliklar</span>
+                <span>Boshqaruv</span>
               </button>
             </nav>
 
@@ -1884,6 +1885,21 @@ function AdminPanelContent() {
                       </strong>
                       <small>{attempts.length} ta topşirilgan test</small>
                     </div>
+                  </div>
+                </div>
+
+                <div className="admin-quick-actions">
+                  <strong>Tezkor amallar</strong>
+                  <div>
+                    <button type="button" onClick={() => setActiveTab("courses")}>
+                      <BookOpen size={15} /> Kurslarni boshqarish
+                    </button>
+                    <button type="button" onClick={() => setActiveTab("accounts")}>
+                      <Users size={15} /> O‘quvchilarni ko‘rish
+                    </button>
+                    <button type="button" onClick={() => setActiveTab("payments")}>
+                      <CreditCard size={15} /> To‘lovlarni tekshirish
+                    </button>
                   </div>
                 </div>
 
