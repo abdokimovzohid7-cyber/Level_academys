@@ -45,18 +45,9 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefillContact = searchParams.get("contact") ?? "";
-  const roleParam = searchParams.get("role");
-  const nextParam = searchParams.get("next");
 
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [role, setRole] = useState<"student" | "instructor">(
-    roleParam === "instructor" ? "instructor" : "student",
-  );
-  const [targetPanel, setTargetPanel] = useState<"/admin" | "/portal">(
-    nextParam === "/portal" ? "/portal" : "/admin",
-  );
   const [identifier, setIdentifier] = useState(prefillContact);
-  const [adminLogin, setAdminLogin] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -64,11 +55,6 @@ function LoginContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isScrolled = useStickyHeaderScrolled();
 
-  const [adminStatus, setAdminStatus] = useState<{
-    loaded: boolean;
-    configured: boolean;
-    claimed: boolean;
-  }>({ loaded: false, configured: false, claimed: false });
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("level-academy-theme");
@@ -82,148 +68,34 @@ function LoginContent() {
     window.localStorage.setItem("level-academy-theme", theme);
   }, [theme]);
 
-  useEffect(() => {
-    let active = true;
-    async function loadAdminStatus() {
-      try {
-        const res = await fetch("/api/auth/admin", { credentials: "same-origin" });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          configured?: boolean;
-          claimed?: boolean;
-        };
-        if (active) {
-          setAdminStatus({
-            loaded: true,
-            configured: Boolean(data.configured),
-            claimed: Boolean(data.claimed),
-          });
-        }
-      } catch {
-        if (active) {
-          setAdminStatus((prev) => ({ ...prev, loaded: true }));
-        }
-      }
-    }
-    loadAdminStatus();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const toggleTheme = () =>
     setTheme((current) => (current === "light" ? "dark" : "light"));
 
-  const needsAdminClaim =
-    role === "instructor" &&
-    adminStatus.loaded &&
-    !adminStatus.configured &&
-    !adminStatus.claimed;
-
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsNotFound(false);
-    setErrorMsg("");
-
-    if (role === "student") {
-      if (identifier.trim().length < 4) {
-        setErrorMsg("Iltimos, email, telefon raqam yoki Telegram username kiriting.");
-        return;
-      }
-      if (password.length < 1) {
-        setErrorMsg("Parolni kiriting.");
-        return;
-      }
-
-      setIsSubmitting(true);
-      try {
-        const firebaseUser = await signInPortalEmail(identifier.trim(), password);
-        if (!firebaseUser.emailVerified) {
-          setErrorMsg("Emailingiz hali tasdiqlanmagan. Pochtangizdagi LEVEL Academy havolasini ochib, keyin qayta kiring.");
-          setIsSubmitting(false);
-          return;
-        }
-        let pendingProfile: { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string } | null = null;
-        try {
-          const rawPending = window.localStorage.getItem("level-academy-pending-profile");
-          if (rawPending) {
-            const parsed = JSON.parse(rawPending) as { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string };
-            if (parsed?.email?.toLowerCase() === (firebaseUser.email ?? "").toLowerCase()) {
-              pendingProfile = parsed;
-            }
-          }
-        } catch {
-          pendingProfile = null;
-        }
-        const portalUser = await upsertFirebaseUserProfile(firebaseUser, pendingProfile ? {
-          name: pendingProfile.name,
-          contact: pendingProfile.contact,
-          courseId: pendingProfile.courseId,
-          referredByCode: pendingProfile.referredByCode,
-        } : undefined);
-        if (pendingProfile) window.localStorage.removeItem("level-academy-pending-profile");
-        savePortalUser(portalUser);
-        await syncPublicCatalogFromFirestore();
-        router.push("/profile");
-      } catch (err) {
-        const code = err && typeof err === "object" && "code" in err
-          ? String((err as { code?: string }).code)
-          : "";
-        if (code.includes("user-not-found") || code.includes("invalid-credential") || code.includes("wrong-password")) {
-          setErrorMsg("Email yoki parol noto‘g‘ri. Ma’lumotlarni tekshirib qayta urinib ko‘ring.");
-        } else if (code.includes("too-many-requests")) {
-          setErrorMsg("Urinishlar ko‘payib ketdi. Birozdan keyin qayta urinib ko‘ring.");
-        } else {
-          setErrorMsg("Hisobga kirishda xatolik yuz berdi. Internet va ma’lumotlarni tekshiring.");
-        }
-        setIsSubmitting(false);
-      }
-      return;
-    }
-
-    // Instructor / Admin verification via server-side API
-    if (adminLogin.trim().length < 3) {
-      setErrorMsg("Iltimos, Admin loginni kiriting.");
-      return;
-    }
-    if (password.length < 6) {
-      setErrorMsg("Admin paroli kamida 6 ta belgidan iborat bölişi kerak.");
-      return;
-    }
-
+    e.preventDefault(); setIsNotFound(false); setErrorMsg("");
+    if (identifier.trim().length < 3) { setErrorMsg("Login yoki email manzilingizni kiriting."); return; }
+    if (!password) { setErrorMsg("Parolni kiriting."); return; }
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/auth/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          action: needsAdminClaim ? "claim" : "verify",
-          login: adminLogin.trim(),
-          password,
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        displayLogin?: string;
-        error?: string;
-      };
-
-      if (!res.ok || !data.ok) {
-        setErrorMsg(data.error ?? "Admin login yoki parol notöğri.");
-        setIsSubmitting(false);
-        return;
+      const staffResponse = await fetch("/api/auth/admin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "verify", login: identifier.trim(), password }) });
+      const staffData = await staffResponse.json() as { ok?: boolean; displayLogin?: string };
+      if (staffResponse.ok && staffData.ok) {
+        savePortalUser({ name: staffData.displayLogin ?? identifier.trim(), contact: staffData.displayLogin ?? identifier.trim(), role: "instructor", avatarTheme: "cobalt" });
+        router.push("/admin"); return;
       }
-
-      savePortalUser({
-        name: data.displayLogin ?? adminLogin.trim(),
-        contact: data.displayLogin ?? adminLogin.trim(),
-        role: "instructor",
-        avatarTheme: "cobalt",
-      });
-      router.push(targetPanel);
-    } catch {
-      setErrorMsg("Server bilan boğlanişda xatolik yuz berdi. Qaytadan urinib köring.");
+      const firebaseUser = await signInPortalEmail(identifier.trim(), password);
+      if (!firebaseUser.emailVerified) { setErrorMsg("Emailingiz hali tasdiqlanmagan. Pochtangizdagi LEVEL Academy havolasini ochib, keyin qayta kiring."); setIsSubmitting(false); return; }
+      let pendingProfile: { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string } | null = null;
+      try {
+        const raw = window.localStorage.getItem("level-academy-pending-profile");
+        if (raw) { const parsed = JSON.parse(raw) as { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string }; if (parsed?.email?.toLowerCase() === (firebaseUser.email ?? "").toLowerCase()) pendingProfile = parsed; }
+      } catch { pendingProfile = null; }
+      const portalUser = await upsertFirebaseUserProfile(firebaseUser, pendingProfile ? { name: pendingProfile.name, contact: pendingProfile.contact, courseId: pendingProfile.courseId, referredByCode: pendingProfile.referredByCode } : undefined);
+      if (pendingProfile) window.localStorage.removeItem("level-academy-pending-profile");
+      savePortalUser(portalUser); await syncPublicCatalogFromFirestore(); router.push("/profile");
+    } catch (err) {
+      const code = err && typeof err === "object" && "code" in err ? String((err as { code?: string }).code) : "";
+      setErrorMsg(code.includes("too-many-requests") ? "Urinishlar ko‘payib ketdi. Birozdan keyin qayta urinib ko‘ring." : "Login yoki parol noto‘g‘ri. Ma’lumotlarni tekshirib qayta urinib ko‘ring.");
       setIsSubmitting(false);
     }
   };
@@ -237,13 +109,13 @@ function LoginContent() {
       const portalUser = await upsertFirebaseUserProfile(fbUser);
       await syncPublicCatalogFromFirestore();
 
-      if (isGoogleAdminEmail(fbUser.email) || portalUser.role === "instructor") {
+      if (isGoogleAdminEmail(fbUser.email)) {
         try {
           await syncAllCatalogToFirestore();
         } catch {
           // Non-fatal if batch sync fails on login
         }
-        router.push(targetPanel);
+        router.push("/admin");
       } else {
         router.push("/profile");
       }
@@ -298,131 +170,20 @@ function LoginContent() {
               <span className="section-kicker">01 / HISOBGA KIRIŞ</span>
               <h1>Xuş kelibsiz</h1>
               <p>
-                {role === "student"
-                  ? "Email, telefon raqam yoki Telegram hamda parolingiz bilan şaxsiy kabinetingizga kiring."
-                  : "Ustoz / Admin paneliga faqat maxsus login va parol bilan kiriladi."}
+                "Login va parolingiz bilan shaxsiy kabinetingizga kiring."
               </p>
             </div>
 
-            <div className="enroll-field">
-              <span>Kiriş rolini tanlang</span>
-              <div className="portal-role-cards">
-                <button
-                  type="button"
-                  className={`auth-animated-role ${role === "student" ? "is-active" : ""}`}
-                  onClick={() => {
-                    setRole("student");
-                    setErrorMsg("");
-                    setIsNotFound(false);
-                  }}
-                >
-                  <GraduationCap size={18} className="role-card-icon" />
-                  <div>
-                    <strong>Öquvçi</strong>
-                    <small>Darslar va 20 talik testlar</small>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  className={`auth-animated-role ${role === "instructor" ? "is-active" : ""}`}
-                  onClick={() => {
-                    setRole("instructor");
-                    setErrorMsg("");
-                    setIsNotFound(false);
-                  }}
-                >
-                  <UserCheck size={18} className="role-card-icon" />
-                  <div>
-                    <strong>Admin / Ustoz</strong>
-                    <small>Alohida Admin va Ustoz paneli</small>
-                  </div>
-                </button>
+            <label className="enroll-field">
+              <span>Login yoki email</span>
+              <div className="auth-input-icon-wrap">
+                <Mail size={16} className="auth-field-icon" aria-hidden="true" />
+                <input type="text" value={identifier} onChange={(e) => { setIdentifier(e.target.value); setErrorMsg(""); setIsNotFound(false); }} placeholder="Login yoki email@gmail.com" autoComplete="username" required />
               </div>
-            </div>
-
-            {role === "instructor" && (
-              <div className="enroll-field">
-                <span>Qaysi panelga kirasiz?</span>
-                <div className="portal-role-cards">
-                  <button
-                    type="button"
-                    className={`auth-animated-role ${targetPanel === "/admin" ? "is-active" : ""}`}
-                    onClick={() => setTargetPanel("/admin")}
-                  >
-                    <ShieldCheck size={17} className="role-card-icon" />
-                    <div>
-                      <strong>Admin paneli</strong>
-                      <small>Kurslar, Hisoblar, Tölovlar</small>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    className={`auth-animated-role ${targetPanel === "/portal" ? "is-active" : ""}`}
-                    onClick={() => setTargetPanel("/portal")}
-                  >
-                    <UserCheck size={17} className="role-card-icon" />
-                    <div>
-                      <strong>Ustoz paneli</strong>
-                      <small>Videodars va 20 test yuklaş</small>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {role === "student" ? (
-              <label className="enroll-field">
-                <span>Email, telefon raqam yoki Telegram</span>
-                <div className="auth-input-icon-wrap">
-                  <Mail size={16} className="auth-field-icon" aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={identifier}
-                    onChange={(e) => {
-                      setIdentifier(e.target.value);
-                      setErrorMsg("");
-                      setIsNotFound(false);
-                    }}
-                    placeholder="email@gmail.com, +998 90... yoki @username"
-                    autoComplete="username"
-                    required
-                  />
-                </div>
-              </label>
-            ) : (
-              <>
-                {needsAdminClaim && (
-                  <div className="auth-claim-banner">
-                    <KeyRound size={16} />
-                    <span>
-                      Birinçi marta faollaştiriş: Ustoz / Admin login va parolingizni
-                      kiriting — şundan söng panel faqat şu ma’lumotlar bilan oçiladi.
-                    </span>
-                  </div>
-                )}
-
-                <label className="enroll-field">
-                  <span>Admin login</span>
-                  <div className="auth-input-icon-wrap">
-                    <ShieldCheck size={16} className="auth-field-icon" aria-hidden="true" />
-                    <input
-                      type="text"
-                      value={adminLogin}
-                      onChange={(e) => {
-                        setAdminLogin(e.target.value);
-                        setErrorMsg("");
-                      }}
-                      placeholder="Admin loginini kiriting"
-                      autoComplete="username"
-                      required
-                    />
-                  </div>
-                </label>
-              </>
-            )}
+            </label>
 
             <label className="enroll-field">
-              <span>{needsAdminClaim ? "Admin parolini yarating" : "Parol"}</span>
+              <span>Parol</span>
               <div className="auth-password-wrap auth-input-icon-wrap">
                 <Lock size={16} className="auth-field-icon" aria-hidden="true" />
                 <input
@@ -433,7 +194,7 @@ function LoginContent() {
                     setErrorMsg("");
                   }}
                   placeholder="Parolingizni kiriting"
-                  autoComplete={needsAdminClaim ? "new-password" : "current-password"}
+                  autoComplete="current-password"
                   required
                 />
                 <button
@@ -450,7 +211,7 @@ function LoginContent() {
             {errorMsg && (
               <div className="auth-error-box" role="alert">
                 <p>{errorMsg}</p>
-                {isNotFound && role === "student" && (
+                {isNotFound && (
                   <Link
                     href={
                       identifier.trim()
@@ -473,13 +234,7 @@ function LoginContent() {
               className="button-primary auth-submit-btn auth-animated-btn"
             >
               <LogIn size={17} className="btn-icon-pop" />
-              {needsAdminClaim
-                ? "Admin hisobini faollaştiriş va kiriş"
-                : role === "instructor"
-                  ? targetPanel === "/admin"
-                    ? "Admin paneliga kiriş"
-                    : "Ustoz paneliga kiriş"
-                  : "Hisobga kiriş"}
+              "Hisobga kirish"
               <ArrowRight size={17} className="btn-icon-shift" />
             </button>
 
@@ -514,7 +269,7 @@ function LoginContent() {
               Google bilan davom etiş
             </button>
 
-            {role === "student" && (
+ && (
               <div className="auth-switch-foot">
                 <span>Hali hisobingiz yöqmi?</span>
                 <Link
@@ -529,8 +284,7 @@ function LoginContent() {
                 >
                   Röyxatdan ötiş <ArrowRight size={14} />
                 </Link>
-              </div>
-            )}
+              </div>}
           </form>
         </div>
       </div>
