@@ -16265,3 +16265,58 @@ main > .courses .course-carousel-card[data-offset="0"] {
   .course-carousel-progress-track > span,
   .course-carousel-controls button { transition: none !important; }
 }
+
+
+/* Performance pass: prioritize smooth scrolling on phones and low-power devices */
+main > .courses .home-search-input-wrap,
+main > .courses .home-search-lessons,
+.mobile-nav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+main > .courses .home-search-input-wrap {
+  box-shadow: 0 5px 16px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+main > .courses .course-carousel-card {
+  will-change: auto !important;
+  filter: none !important;
+  transition: transform .32s ease, opacity .24s ease !important;
+}
+main > .courses .course-carousel-card[data-offset="0"] {
+  box-shadow: 0 12px 28px rgba(0,0,0,.17), 0 0 0 1px rgba(83,211,241,.10) !important;
+}
+.course-carousel-controls button {
+  box-shadow: 0 4px 12px rgba(0,0,0,.12) !important;
+  transition: transform .16s ease, background .16s ease !important;
+}
+.course-carousel-progress-track > span {
+  transition: width .2s ease !important;
+}
+@media (max-width: 760px) {
+  main > .courses .home-search-input-wrap,
+  main > .courses .home-search-lessons,
+  .mobile-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  main > .courses .home-search-input-wrap {
+    background: rgba(10,24,39,.96) !important;
+    box-shadow: 0 5px 14px rgba(0,0,0,.12) !important;
+  }
+  .mobile-nav {
+    background: rgba(10,24,39,.98) !important;
+    box-shadow: 0 10px 26px rgba(0,0,0,.22) !important;
+  }
+  main > .courses .course-carousel-card,
+  main > .courses .course-carousel-card[data-offset="0"] {
+    transition: transform .28s ease, opacity .2s ease !important;
+    filter: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main > .courses .course-carousel-card,
+  .course-carousel-controls button,
+  .course-carousel-progress-track > span {
+    transition: none !important;
+  }
+}
