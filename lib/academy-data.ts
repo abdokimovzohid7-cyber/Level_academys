@@ -47,7 +47,7 @@ export const COURSE_PRESET_IMAGES: Array<{ label: string; url: string }> = [
     label: "Backend & API",
     url: "/assets/aistudio/file_00000000c2c081f4b0a67f0a4ae248e7_5a9c0c1c.png",
   },
-  { label: "Kiberxavfsizlik", url: "/images/course-computer-akiro.png" },
+  { label: "Kiberxavfsizlik", url: "/images/kiberxavfsizlik.png" },
 ];
 
 export interface PaymentRecord {
@@ -1392,9 +1392,18 @@ export function loadCourses(): CourseInfo[] {
     if (!raw) return COURSES;
     const parsed = JSON.parse(raw) as CourseInfo[];
     if (!Array.isArray(parsed) || parsed.length === 0) return COURSES;
-    const existingIds = new Set(parsed.map((course) => course.id));
+    // Keep the cybersecurity course image in sync even when an older course
+    // record is already stored in this browser's localStorage.
+    const normalizedCourses = parsed.map((course) =>
+      course.id === "cybersecurity"
+        ? { ...course, image: "/images/kiberxavfsizlik.png" }
+        : course,
+    );
+    const existingIds = new Set(normalizedCourses.map((course) => course.id));
     const newlyAddedDefaults = COURSES.filter((course) => !existingIds.has(course.id));
-    return newlyAddedDefaults.length > 0 ? [...parsed, ...newlyAddedDefaults] : parsed;
+    return newlyAddedDefaults.length > 0
+      ? [...normalizedCourses, ...newlyAddedDefaults]
+      : normalizedCourses;
   } catch {
     return COURSES;
   }
