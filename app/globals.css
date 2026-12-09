@@ -16406,3 +16406,103 @@ main > .courses .course-carousel-card[data-offset="0"] {
   .platform-feature-card { transition:none; }
   .platform-feature-card:hover { transform:none; }
 }
+
+
+/* ==========================================================================
+   LEVEL ACADEMY — MOBILE PERFORMANCE MODE
+   Keep the visual design, remove continuously repainting effects on phones.
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* The animated alpha-mask + SVG filter around the hero artwork is costly
+     on mobile GPUs. Keep the character image, remove only its moving rim. */
+  .hero-anime-wrap .hero-anime-edge-light {
+    display: none !important;
+    animation: none !important;
+    filter: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    opacity: 0 !important;
+  }
+  .hero-anime-wrap .hero-anime-image,
+  .hero-anime-image {
+    animation: none !important;
+    will-change: auto !important;
+    filter: drop-shadow(0 7px 10px rgba(38,75,102,.10)) !important;
+    transform: translateX(-50%) !important;
+  }
+
+  /* Stop perpetual shimmer, glow, float and orbit effects on small screens.
+     Short interaction transitions remain available for controls. */
+  body * {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  .hero .hero-title-shine,
+  .hero .hero-description,
+  .hero-copy,
+  .hero-art .note-top,
+  .hero-art .note-bottom,
+  .art-sun,
+  .orbit,
+  .floating-note,
+  .site-background,
+  .intro h2 span {
+    animation: none !important;
+    background-position: 50% 50% !important;
+    will-change: auto !important;
+  }
+
+  /* Backdrop filters trigger expensive off-screen compositing on many phones. */
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Avoid large blurred shadows and filter effects during scrolling. */
+  .hero-art,
+  .art-stage,
+  .floating-note,
+  .platform-feature-card,
+  .course-carousel-card,
+  .site-header,
+  .mobile-nav {
+    filter: none !important;
+  }
+  .hero-art .note-top,
+  .hero-art .note-bottom {
+    box-shadow: 0 3px 10px rgba(20,55,78,.07) !important;
+  }
+
+  /* Never promote every animated layer to its own GPU texture. */
+  *,
+  *::before,
+  *::after {
+    will-change: auto !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-art .note-top,
+  .hero-art .note-bottom {
+    display: none !important;
+  }
+  .hero-art .art-stage {
+    box-shadow: 0 8px 22px rgba(38,75,102,.07) !important;
+  }
+}
+
+/* Respect the user's device-level reduced-motion preference on every screen. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .hero-anime-wrap .hero-anime-edge-light {
+    display: none !important;
+  }
+}
