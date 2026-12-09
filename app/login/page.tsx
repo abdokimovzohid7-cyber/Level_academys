@@ -75,6 +75,11 @@ function LoginContent() {
     try {
       const staffResponse = await fetch("/api/auth/admin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "verify", login: identifier.trim(), password }) });
       const staffData = await staffResponse.json() as { ok?: boolean; role?: "admin" | "instructor"; displayLogin?: string };
+      if (staffResponse.status === 503) {
+        setErrorMsg("Ustozlar tizimi hali serverda sozlanmagan. Admin Firebase server kalitini sozlashi kerak.");
+        setIsSubmitting(false);
+        return;
+      }
       if (staffResponse.ok && staffData.ok) {
         savePortalUser({ name: staffData.displayLogin ?? identifier.trim(), contact: staffData.displayLogin ?? identifier.trim(), role: "instructor", avatarTheme: "cobalt" });
         router.push(staffData.role === "instructor" ? "/portal" : "/admin"); return;
