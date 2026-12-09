@@ -20,7 +20,7 @@ function getAdminApp(): App {
     throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON noto‘g‘ri JSON formatida.");
   }
   cachedApp = initializeApp({
-    credential: cert(serviceAccount as Parameters<typeof cert>[0]),
+    credential: cert(serviceAccount as unknown as Parameters<typeof cert>[0]),
     projectId: typeof serviceAccount.project_id === "string" ? serviceAccount.project_id : undefined,
   }, "level-academy-server");
   return cachedApp;
