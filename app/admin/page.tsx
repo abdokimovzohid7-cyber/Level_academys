@@ -1074,7 +1074,7 @@ function AdminPanelContent() {
       await refreshCloudAdminData();
       setCloudFeedback({
         type: "success",
-        text: `Google Admin (${fbUser.email}) ulandi! ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars markaziy bazaga sinxronlaşdi.`,
+        text: `Google Admin (${fbUser.email}) ulandi. Bulut bazasi tekshirildi: ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars mavjud. Mavjud bulut yozuvlari ustidan yozilmadi.`
       });
     } catch {
       setCloudFeedback({
@@ -1094,7 +1094,7 @@ function AdminPanelContent() {
       await refreshCloudAdminData();
       setCloudFeedback({
         type: "success",
-        text: `Markaziy baza yangilandi: ${summary.coursesCount} ta kurs, ${summary.lessonsCount} ta dars va buyurtmalar sinxronlaşdi.`,
+        text: `Bulut bazasi tekshirildi: ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars. Mavjud ma’lumotlar saqlab qolindi.`
       });
     } catch (err) {
       setCloudFeedback({
