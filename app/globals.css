@@ -16536,3 +16536,20 @@ main > .courses .course-carousel-card[data-offset="0"] {
     height: 88% !important;
   }
 }
+
+
+/* Prevent the fixed mobile header from covering the hero copy and CTA */
+@media (max-width: 760px) {
+  main > .hero {
+    padding-top: 150px !important;
+  }
+  main > .hero .hero-copy {
+    position: relative !important;
+    z-index: 3 !important;
+    padding-top: 8px !important;
+  }
+  main > .hero .hero-actions {
+    position: relative !important;
+    z-index: 4 !important;
+  }
+}
