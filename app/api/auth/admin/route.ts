@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "node:crypto";
+import { getServerFirestore } from "@/lib/firebase-admin";
 import {
   claimInitialAdminCredentials,
   getAdminAuthStatus,
@@ -66,6 +68,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       authenticated: true,
       login: checked.login,
+      role: checked.role,
     });
   }
 
@@ -119,17 +122,36 @@ export async function POST(request: NextRequest) {
   }
 
   const verified = verifyAdminCredentials(login, password);
-  if (!verified.ok) {
-    return NextResponse.json({ error: verified.error }, { status: 401 });
+  if (verified.ok) {
+    const token = signAdminToken(verified.displayLogin);
+    const response = NextResponse.json({ ok: true, role: "admin", displayLogin: verified.displayLogin });
+    attachAdminSessionCookie(request, response, token);
+    return response;
   }
 
-  const token = signAdminToken(verified.displayLogin);
-  const response = NextResponse.json({
-    ok: true,
-    displayLogin: verified.displayLogin,
-  });
-  attachAdminSessionCookie(request, response, token);
-  return response;
+  try {
+    const normalized = login.trim().toLowerCase();
+    const teacherRef = getServerFirestore().collection("academy_teachers").doc(normalized);
+    const teacherSnap = await teacherRef.get();
+    if (teacherSnap.exists) {
+      const teacher = teacherSnap.data() as { salt?: string; passwordHash?: string; displayName?: string; active?: boolean } | undefined;
+      if (teacher?.active !== false && teacher?.salt && teacher?.passwordHash) {
+        const derived = crypto.scryptSync(password, teacher.salt, 64);
+        const expected = Buffer.from(teacher.passwordHash, "hex");
+        if (derived.length === expected.length && crypto.timingSafeEqual(derived, expected)) {
+          const displayLogin = typeof teacher.displayName === "string" && teacher.displayName.trim() ? teacher.displayName : login.trim();
+          const token = signAdminToken(displayLogin, "instructor");
+          const response = NextResponse.json({ ok: true, role: "instructor", displayLogin });
+          attachAdminSessionCookie(request, response, token);
+          return response;
+        }
+      }
+    }
+  } catch (error) {
+    console.error("Teacher authentication unavailable:", error);
+    return NextResponse.json({ error: "Ustozlar bazasi sozlanmagan. Administratorga murojaat qiling." }, { status: 503 });
+  }
+  return NextResponse.json({ error: verified.error }, { status: 401 });
 }
 
 export async function DELETE(request: NextRequest) {
