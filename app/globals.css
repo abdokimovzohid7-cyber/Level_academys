@@ -16706,3 +16706,38 @@ main > .courses .course-carousel-card[data-offset="0"] {
     height: 86% !important;
   }
 }
+
+
+/* MOBILE: lower the character so its visible lower edge meets the frame base.
+   Keep the scenic background and the circular stage fixed in place. */
+@media (max-width: 760px) {
+  .hero-art .hero-anime-wrap {
+    inset: 0 !important;
+    left: 50% !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    transform: translateX(-50%) !important;
+  }
+  .hero-art .hero-anime-wrap .hero-anime-image {
+    left: 50% !important;
+    right: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    transform: translate(-50%, 6.5%) !important;
+    animation: none !important;
+  }
+  .hero-art .hero-anime-wrap .hero-anime-edge-light {
+    display: none !important;
+  }
+}
+@media (max-width: 390px) {
+  .hero-art .hero-anime-wrap .hero-anime-image {
+    transform: translate(-50%, 6.5%) !important;
+  }
+}
