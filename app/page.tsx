@@ -168,15 +168,7 @@ export default function Home() {
       .slice(0, 6);
   }, [lessons, normalizedQuery]);
 
-  useEffect(() => {
-    if (filteredCourses.length < 2 || courseCarouselPaused) return;
-    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-    if (!isDesktop) return;
-    const timer = window.setInterval(() => {
-      setCourseCarouselIndex((current) => (current + 1) % filteredCourses.length);
-    }, 3400);
-    return () => window.clearInterval(timer);
-  }, [filteredCourses.length, courseCarouselPaused]);
+  // Carousel is user-controlled to avoid background re-renders and preserve scroll performance.
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("level-academy-theme");
