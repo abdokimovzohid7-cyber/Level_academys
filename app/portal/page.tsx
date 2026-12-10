@@ -7,12 +7,11 @@ import {
   ArrowLeft,
   ArrowRight,
   BarChart3,
-  Users,
-  BookOpenCheck,
-  Clock3,
   BookOpen,
+  BookOpenCheck,
   CheckCircle2,
   ClipboardCheck,
+  Clock3,
   Cloud,
   FileVideo,
   GraduationCap,
@@ -28,6 +27,7 @@ import {
   Trash2,
   Upload,
   UserCheck,
+  Users,
   VideoOff,
   XCircle,
 } from "lucide-react";
@@ -575,7 +575,7 @@ function PortalContent() {
       await syncAllCatalogToFirestore();
       setEditorMessage({
         type: "success",
-        text: "Barcha darslar va kurslar markaziy bazaga sinxronlaşdi!",
+        text: "Barça darslar va kurslar markaziy bazaga sinxronlaşdi!",
       });
     } catch {
       setEditorMessage({
@@ -624,7 +624,7 @@ function PortalContent() {
           </button>
 
           {user && user.role === "instructor" && (
-            <div className="portal-role-switch" role="tablist" aria-label="İş rejimi">
+            <div className="portal-role-switch" role="tablist" aria-label="Iş rejimi">
               <button
                 type="button"
                 role="tab"
@@ -768,37 +768,104 @@ function PortalContent() {
             </div>
 
             {workspaceMode === "instructor" && (
-              <section className="teacher-dashboard-overview" aria-label="Ustoz boshqaruv paneli">
+              <section
+                className="teacher-dashboard-overview"
+                aria-label="Ustoz boşqaruv paneli"
+              >
                 <div className="teacher-dashboard-intro">
                   <div>
-                    <span className="teacher-dashboard-eyebrow"><Sparkles size={14}/> TEACHER WORKSPACE</span>
-                    <h2>Bugun nimadan boshlaymiz?</h2>
-                    <p>Kurslaringiz, videodarslar va o‘quv jarayonini bitta joydan boshqaring.</p>
+                    <span className="teacher-dashboard-eyebrow">
+                      <Sparkles size={14} /> TEACHER WORKSPACE
+                    </span>
+                    <h2>Bugun nimadan boşlaymiz?</h2>
+                    <p>
+                      Kurslaringiz, videodarslar va öquv jarayonini bitta joydan
+                      boşqaring.
+                    </p>
                   </div>
-                  <div className="teacher-dashboard-date"><span>LEVEL ACADEMY</span><strong>USTOZ STUDIYASI</strong></div>
+                  <div className="teacher-dashboard-date">
+                    <span>LEVEL ACADEMY</span>
+                    <strong>USTOZ STUDIYASI</strong>
+                  </div>
                 </div>
                 <div className="teacher-dashboard-stats">
                   <article className="teacher-stat-card stat-blue">
-                    <span className="teacher-stat-icon"><BookOpenCheck size={19}/></span>
-                    <div><small>Jami darslar</small><strong>{lessons.length}</strong><span>{lessons.filter((lesson) => lesson.status === "ready").length} ta dars tayyor</span></div>
+                    <span className="teacher-stat-icon">
+                      <BookOpenCheck size={19} />
+                    </span>
+                    <div>
+                      <small>Jami darslar</small>
+                      <strong>{lessons.length}</strong>
+                      <span>
+                        {lessons.filter((lesson) => lesson.status === "ready").length}{" "}
+                        ta dars tayyor
+                      </span>
+                    </div>
                   </article>
                   <article className="teacher-stat-card stat-violet">
-                    <span className="teacher-stat-icon"><Users size={19}/></span>
-                    <div><small>Ro‘yxatdan o‘tganlar</small><strong>{enrollments.length}</strong><span>kurs yozuvlari</span></div>
+                    <span className="teacher-stat-icon">
+                      <Users size={19} />
+                    </span>
+                    <div>
+                      <small>Röyxatdan ötganlar</small>
+                      <strong>{enrollments.length}</strong>
+                      <span>kurs yozuvlari</span>
+                    </div>
                   </article>
                   <article className="teacher-stat-card stat-mint">
-                    <span className="teacher-stat-icon"><ClipboardCheck size={19}/></span>
-                    <div><small>Test urinishlari</small><strong>{attempts.length}</strong><span>o‘quvchi natijalari</span></div>
+                    <span className="teacher-stat-icon">
+                      <ClipboardCheck size={19} />
+                    </span>
+                    <div>
+                      <small>Test urinişlari</small>
+                      <strong>{attempts.length}</strong>
+                      <span>öquvçi natijalari</span>
+                    </div>
                   </article>
                   <article className="teacher-stat-card stat-amber">
-                    <span className="teacher-stat-icon"><Clock3 size={19}/></span>
-                    <div><small>Tayyorlanayotgan</small><strong>{lessons.filter((lesson) => lesson.status !== "ready").length}</strong><span>hali yuklanmagan dars</span></div>
+                    <span className="teacher-stat-icon">
+                      <Clock3 size={19} />
+                    </span>
+                    <div>
+                      <small>Tayyorlanayotgan</small>
+                      <strong>
+                        {lessons.filter((lesson) => lesson.status !== "ready").length}
+                      </strong>
+                      <span>hali yuklanmagan dars</span>
+                    </div>
                   </article>
                 </div>
                 <div className="teacher-dashboard-actions">
-                  <a href="#trial-video"><span className="teacher-action-icon"><Upload size={17}/></span><span><strong>Sinov videosi</strong><small>Bepul tanishuv roligini yangilash</small></span><ArrowRight size={16}/></a>
-                  <a href="#lesson-studio"><span className="teacher-action-icon"><PlusCircle size={17}/></span><span><strong>Dars yaratish</strong><small>Yangi modul va videodars qo‘shish</small></span><ArrowRight size={16}/></a>
-                  <a href="/admin"><span className="teacher-action-icon"><BarChart3 size={17}/></span><span><strong>Akademiya boshqaruvi</strong><small>To‘lovlar va umumiy sozlamalar</small></span><ArrowRight size={16}/></a>
+                  <a href="#trial-video">
+                    <span className="teacher-action-icon">
+                      <Upload size={17} />
+                    </span>
+                    <span>
+                      <strong>Sinov videosi</strong>
+                      <small>Bepul tanişuv roligini yangilaş</small>
+                    </span>
+                    <ArrowRight size={16} />
+                  </a>
+                  <a href="#lesson-studio">
+                    <span className="teacher-action-icon">
+                      <PlusCircle size={17} />
+                    </span>
+                    <span>
+                      <strong>Dars yaratiş</strong>
+                      <small>Yangi modul va videodars qöşiş</small>
+                    </span>
+                    <ArrowRight size={16} />
+                  </a>
+                  <Link href="/admin">
+                    <span className="teacher-action-icon">
+                      <BarChart3 size={17} />
+                    </span>
+                    <span>
+                      <strong>Akademiya boşqaruvi</strong>
+                      <small>Tölovlar va umumiy sozlamalar</small>
+                    </span>
+                    <ArrowRight size={16} />
+                  </Link>
                 </div>
               </section>
             )}
@@ -815,7 +882,7 @@ function PortalContent() {
                   <small>
                     {cloudEmail
                       ? "Yuklangan darslar, testlar va savol-javoblar server bazasida saqlanadi."
-                      : "Darslar va Q&A muhokamalari barcha qurilmalarda körinişi uçun Google bilan ulaning."}
+                      : "Darslar va Q&A muhokamalari barça qurilmalarda körinişi uçun Google bilan ulaning."}
                   </small>
                 </div>
               </div>
@@ -1085,7 +1152,7 @@ function PortalContent() {
                       <h2>Videodars hali tayyor emas</h2>
                       <p>
                         Uşbu dars böyiça videodars hozirda tayyorlanmoqda. Videodars
-                        tayyor bölib yuklangandan söng şu sahifada videoni tomosha
+                        tayyor bölib yuklangandan söng şu sahifada videoni tomoşa
                         qilişingiz, darsning <strong>qisqa izohi</strong> bilan tanişişingiz
                         va ötilgan mavzulardan tuzilgan <strong>20 ta test</strong>ni
                         yeçişingiz mumkin böladi.
@@ -1363,15 +1430,20 @@ function PortalContent() {
                         </span>
                         <h2>Videodars, qisqa izoh va 20 ta test yuklaş</h2>
                       </div>
-                      {activeLesson.status === "ready" && (
-                        <button
-                          type="button"
-                          className="header-login"
-                          onClick={handleResetLessonToPreparing}
-                        >
-                          Tayyorlanmoqda holatiga qaytariş
-                        </button>
-                      )}
+                      <div className="admin-toolbar-actions">
+                        <Link href="/quiz?mode=manage" className="header-login">
+                          Interactive Quizga savol qöşiş <ArrowRight size={14} />
+                        </Link>
+                        {activeLesson.status === "ready" && (
+                          <button
+                            type="button"
+                            className="header-login"
+                            onClick={handleResetLessonToPreparing}
+                          >
+                            Tayyorlanmoqda holatiga qaytariş
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="studio-section">
@@ -1463,7 +1535,7 @@ function PortalContent() {
                         <div>
                           <h3>2. Darsda ötilgan mavzular böyiça 20 ta test</h3>
                           <p className="studio-subnote">
-                            1 dan 20 gaça barcha savollarni köring, tahrirlang yoki
+                            1 dan 20 gaça barça savollarni köring, tahrirlang yoki
                             şablonni moslaştiring.
                           </p>
                         </div>

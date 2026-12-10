@@ -55,7 +55,7 @@ export default function CourseModal({
   const [fullName, setFullName] = useState("");
   const [contact, setContact] = useState("");
   const [note, setNote] = useState("");
-  const [preferredTime, setPreferredTime] = useState("Kechki");
+  const [preferredTime, setPreferredTime] = useState("Keçki");
   const [enrollSubmitting, setEnrollSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [submittedRecord, setSubmittedRecord] = useState<EnrollmentRecord | null>(null);
@@ -125,7 +125,7 @@ export default function CourseModal({
     const cleanContact = contact.trim();
 
     if (cleanName.length < 2) {
-      setErrorMsg("Iltimos, ism va familiyangizni to‘liq kiriting.");
+      setErrorMsg("Iltimos, ism va familiyangizni töliq kiriting.");
       return;
     }
     if (cleanContact.length < 4) {
@@ -162,16 +162,18 @@ export default function CourseModal({
           note: note.trim(),
         }),
       });
-      if (!response.ok) throw new Error("Arizani yuborib bo‘lmadi.");
+      if (!response.ok) throw new Error("Arizani yuborib bölmadi.");
       const existing = loadEnrollments();
       saveEnrollments([record, ...existing]);
       setSubmittedRecord(record);
       setFullName("");
       setContact("");
       setNote("");
-      setPreferredTime("Kechki");
+      setPreferredTime("Keçki");
     } catch {
-      setErrorMsg("Ariza yuborilmadi. Internetni tekshirib, qayta urinib ko‘ring.");
+      setErrorMsg(
+        "Ariza yuborilmadi. Internetni tekşirib, qayta urinib köring.",
+      );
     } finally {
       setEnrollSubmitting(false);
     }
@@ -382,7 +384,9 @@ export default function CourseModal({
                         title={`${provider.name} bilan tölov qiliş`}
                         aria-label={`${provider.name} bilan tölov qiliş`}
                         onClick={() => {
-                          router.push(`/checkout?course=${course.id}&method=${provider.id}`);
+                          router.push(
+                            `/checkout?course=${course.id}&method=${provider.id}`,
+                          );
                         }}
                       >
                         <PaymentProviderLogo provider={provider.id} size="sm" />
@@ -418,9 +422,18 @@ export default function CourseModal({
             <div className="modal-enroll-wrap">
               <div className="enroll-flow-intro">
                 <span className="section-kicker">LEVEL ACADEMY / KURS ARIZASI</span>
-                <h3>Bilim sari birinchi qadam</h3>
-                <p>Ma’lumotlaringizni qoldiring. Akademiya vakili siz bilan bog‘lanib, guruh va dars vaqtini kelishadi.</p>
-                <div className="enroll-selected-course"><span>Tanlangan yo‘nalish</span><strong>{course.title}</strong><small>{course.duration} · {course.format}</small></div>
+                <h3>Bilim sari birinçi qadam</h3>
+                <p>
+                  Ma’lumotlaringizni qoldiring. Akademiya vakili siz bilan boğlanib,
+                  guruh va dars vaqtini kelişadi.
+                </p>
+                <div className="enroll-selected-course">
+                  <span>Tanlangan yönaliş</span>
+                  <strong>{course.title}</strong>
+                  <small>
+                    {course.duration} · {course.format}
+                  </small>
+                </div>
               </div>
               {submittedRecord ? (
                 <div className="enroll-success-card">
@@ -450,8 +463,15 @@ export default function CourseModal({
                   </div>
                 </div>
               ) : (
-                <form className="enroll-form enroll-form-premium" onSubmit={handleEnrollSubmit} noValidate>
-                  <div className="enroll-progress-label"><span>ARIZA MA’LUMOTLARI</span><span>01 / 01</span></div>
+                <form
+                  className="enroll-form enroll-form-premium"
+                  onSubmit={handleEnrollSubmit}
+                  noValidate
+                >
+                  <div className="enroll-progress-label">
+                    <span>ARIZA MA’LUMOTLARI</span>
+                    <span>01 / 01</span>
+                  </div>
                   <div className="enroll-form-grid">
                     <label className="enroll-field">
                       <span>Ism va familiyangiz</span>
@@ -490,16 +510,20 @@ export default function CourseModal({
                   </label>
 
                   <label className="enroll-field">
-                    <span>Qaysi vaqtda darsga qatnash qulay?</span>
-                    <select value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)}>
+                    <span>Qaysi vaqtda darsga qatnaşiş qulay?</span>
+                    <select
+                      value={preferredTime}
+                      onChange={(e) => setPreferredTime(e.target.value)}
+                    >
                       <option value="Ertalab">Ertalab</option>
                       <option value="Kunduzgi">Kunduzgi</option>
-                      <option value="Kechki">Kechki</option>
-                      <option value="Farqi yo‘q">Farqi yo‘q</option>
+                      <option value="Keçki">Keçki</option>
+                      <option value="Farqi yöq">Farqi yöq</option>
                     </select>
                   </label>
+
                   <label className="enroll-field">
-                    <span>Qo‘shimcha izoh (ixtiyoriy)</span>
+                    <span>Qöşimça izoh (ixtiyoriy)</span>
                     <textarea
                       rows={3}
                       value={note}
@@ -511,8 +535,13 @@ export default function CourseModal({
                   {errorMsg && <p className="enroll-error">{errorMsg}</p>}
 
                   <div className="enroll-actions-row">
-                    <button type="submit" className="button-primary" disabled={enrollSubmitting}>
-                      {enrollSubmitting ? "Ariza yuborilmoqda..." : "Arizani yuborish"} <Send size={15} />
+                    <button
+                      type="submit"
+                      className="button-primary"
+                      disabled={enrollSubmitting}
+                    >
+                      {enrollSubmitting ? "Ariza yuborilmoqda..." : "Arizani yuboriş"}{" "}
+                      <Send size={15} />
                     </button>
                     <button
                       type="button"
@@ -528,7 +557,6 @@ export default function CourseModal({
           )}
         </div>
       </div>
-
     </div>
   );
 }

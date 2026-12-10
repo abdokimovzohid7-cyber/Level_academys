@@ -12,6 +12,7 @@ import {
   CourseId,
   CourseInfo,
   CourseReviewRecord,
+  CustomQuizQuestionRecord,
   DEFAULT_COURSE_BUNDLES,
   DEFAULT_PAYMENT_SETTINGS,
   GiftVoucherRecord,
@@ -32,6 +33,7 @@ import {
   PORTAL_PAYMENTS_EVENT,
   PORTAL_PROGRESS_EVENT,
   PORTAL_PROMO_CODES_EVENT,
+  PORTAL_QUIZ_BANK_EVENT,
   PORTAL_REFERRALS_EVENT,
   PORTAL_REVIEWS_EVENT,
   PORTAL_USER_EVENT,
@@ -56,6 +58,7 @@ import {
   loadLocalGiftVouchers,
   loadLocalLeaderboard,
   loadLocalNotifications,
+  loadLocalQuizQuestions,
   loadLocalReferrals,
   loadPaymentSettings,
   loadPortalLessons,
@@ -63,6 +66,11 @@ import {
   loadPromoCodes,
   recalculateLocalGamification,
 } from "@/lib/academy-data";
+import {
+  WINTER_GAME_WALLET_EVENT,
+  WinterGameWallet,
+  loadWinterGameWallet,
+} from "@/lib/winter-game-store";
 
 export function useAcademyCourses(): CourseInfo[] {
   const [courses, setCourses] = useState<CourseInfo[]>(COURSES);
@@ -434,5 +442,44 @@ export function useCorporateRequests(): CorporateRequestRecord[] {
 
   return requests;
 }
+
+export function useCustomQuizQuestions(): CustomQuizQuestionRecord[] {
+  const [questions, setQuestions] = useState<CustomQuizQuestionRecord[]>([]);
+
+  useEffect(() => {
+    const sync = () => setQuestions(loadLocalQuizQuestions());
+    sync();
+    window.addEventListener(PORTAL_QUIZ_BANK_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(PORTAL_QUIZ_BANK_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  return questions;
+}
+
+export function useWinterGameWallet(): WinterGameWallet | null {
+  const [wallet, setWallet] = useState<WinterGameWallet | null>(null);
+
+  useEffect(() => {
+    const sync = () => setWallet(loadWinterGameWallet());
+    sync();
+    window.addEventListener(WINTER_GAME_WALLET_EVENT, sync);
+    window.addEventListener(PORTAL_USER_EVENT, sync);
+    window.addEventListener(PORTAL_PROMO_CODES_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(WINTER_GAME_WALLET_EVENT, sync);
+      window.removeEventListener(PORTAL_USER_EVENT, sync);
+      window.removeEventListener(PORTAL_PROMO_CODES_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  return wallet;
+}
+
 
 

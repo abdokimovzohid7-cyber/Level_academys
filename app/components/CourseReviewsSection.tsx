@@ -217,7 +217,7 @@ export default function CourseReviewsSection({
                   <small>
                     {isUnlocked
                       ? "Sizda “Tasdiqlangan xarid” nişoni bilan çiqadi."
-                      : "Kurs bilan tanişuv taassurotingizni ulashing."}
+                      : "Kurs bilan tanişuv taassurotingizni ulaşing."}
                   </small>
                 </div>
                 <div
@@ -252,7 +252,7 @@ export default function CourseReviewsSection({
                   setComment(e.target.value);
                   setFeedback(null);
                 }}
-                placeholder="Dars sifati, tushuntiriş uslubi va amaliy foydasi haqida yozing..."
+                placeholder="Dars sifati, tuşuntiriş uslubi va amaliy foydasi haqida yozing..."
                 maxLength={800}
               />
 

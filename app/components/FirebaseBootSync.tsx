@@ -17,25 +17,38 @@ import {
   ensureFirebaseUserReferral,
   loadBroadcastAnnouncementsFromFirestore,
   loadCourseBundlesFromFirestore,
+  loadCustomQuizQuestionsFromFirestore,
+  loadGiftVouchersFromFirestore,
   loadLeaderboardFromFirestore,
+  loadPaymentOrdersFromFirestore,
   loadUserBookmarksFromFirestore,
   loadUserCertificatesFromFirestore,
   loadUserGamificationFromFirestore,
   loadUserNotificationsFromFirestore,
   loadUserProgressFromFirestore,
+  loadWinterGameWalletFromFirestore,
   rejectPaymentOrderInFirestore,
   syncGamificationToFirestore,
+  syncPromoCodesFromFirestore,
   syncPublicCatalogFromFirestore,
   upsertFirebaseUserProfile,
 } from "@/lib/firebase-sync";
 
 export default function FirebaseBootSync() {
   useEffect(() => {
-    testConnection().catch(() => {});
-    syncPublicCatalogFromFirestore().catch(() => {});
-    loadCourseBundlesFromFirestore(false).catch(() => {});
-    loadBroadcastAnnouncementsFromFirestore(false).catch(() => {});
-    loadLeaderboardFromFirestore(15).catch(() => {});
+    let active = true;
+    const bootPublicSync = async () => {
+      await testConnection().catch(() => {});
+      if (!active) return;
+      Promise.allSettled([
+        syncPublicCatalogFromFirestore(),
+        loadCourseBundlesFromFirestore(false),
+        loadBroadcastAnnouncementsFromFirestore(false),
+        loadLeaderboardFromFirestore(15),
+        loadCustomQuizQuestionsFromFirestore(false),
+      ]).catch(() => {});
+    };
+    bootPublicSync();
 
     const syncPendingOrdersFromTelegram = async () => {
       const pending = loadPaymentRecords().filter((p) => p.status === "pending");
@@ -84,6 +97,7 @@ export default function FirebaseBootSync() {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) return;
       try {
+        const isAdmin = isGoogleAdminEmail(firebaseUser.email);
         const portalUser = await upsertFirebaseUserProfile(firebaseUser);
         await Promise.all([
           loadUserProgressFromFirestore(firebaseUser.uid).catch(() => {}),
@@ -91,7 +105,16 @@ export default function FirebaseBootSync() {
           loadUserNotificationsFromFirestore(firebaseUser.uid).catch(() => {}),
           loadUserBookmarksFromFirestore(firebaseUser.uid).catch(() => {}),
           loadUserGamificationFromFirestore(firebaseUser.uid).catch(() => {}),
+          loadPaymentOrdersFromFirestore(isAdmin).catch(() => {}),
+          loadGiftVouchersFromFirestore(isAdmin).catch(() => {}),
+          loadWinterGameWalletFromFirestore(firebaseUser.uid).catch(() => {}),
           ensureFirebaseUserReferral(portalUser).catch(() => {}),
+          ...(isAdmin
+            ? [
+                loadCourseBundlesFromFirestore(true).catch(() => {}),
+                syncPromoCodesFromFirestore().catch(() => {}),
+              ]
+            : []),
         ]);
         applyAnnouncementsToLocalNotifications(loadLocalAnnouncements(), portalUser);
         const res = recalculateLocalGamification(portalUser);
@@ -103,6 +126,7 @@ export default function FirebaseBootSync() {
     });
 
     return () => {
+      active = false;
       window.clearInterval(timer);
       unsubscribe();
     };

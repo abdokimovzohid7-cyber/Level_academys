@@ -34,6 +34,16 @@ service cloud.firestore {
       );
     }
 
+    function isInstructor() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'instructor';
+    }
+
+    function isQuizModerator() {
+      return isAdmin() || isInstructor();
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -274,15 +284,20 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'id', 'code', 'discountPercent', 'courseId', 'description',
-        'active', 'expiresAt', 'createdAt', 'updatedAt'
+        'active', 'expiresAt', 'singleUse', 'usedAt', 'usedOrderId', 'source',
+        'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.id) &&
       isValidBoundedString(data.code, 2, 24) &&
-      data.discountPercent is number && data.discountPercent >= 5 && data.discountPercent <= 95 &&
+      data.discountPercent is number && data.discountPercent >= 3 && data.discountPercent <= 95 &&
       isValidBoundedString(data.courseId, 1, 64) &&
       isValidBoundedString(data.description, 0, 200) &&
       data.active is bool &&
       (!data.keys().hasAny(['expiresAt']) || isValidBoundedString(data.expiresAt, 0, 20)) &&
+      (!data.keys().hasAny(['singleUse']) || data.singleUse is bool) &&
+      (!data.keys().hasAny(['usedAt']) || isValidBoundedString(data.usedAt, 0, 40)) &&
+      (!data.keys().hasAny(['usedOrderId']) || isValidBoundedString(data.usedOrderId, 0, 128)) &&
+      (!data.keys().hasAny(['source']) || data.source in ['admin', 'winter_game']) &&
       data.updatedAt == request.time;
     }
 
@@ -517,6 +532,38 @@ service cloud.firestore {
       data.updatedAt == request.time;
     }
 
+    function isValidQuizQuestion(data) {
+      return data.keys().hasAll([
+        'id', 'courseId', 'prompt', 'options', 'correctIndex',
+        'explanation', 'difficulty', 'active', 'authorUid',
+        'authorName', 'authorRole', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'courseId', 'prompt', 'options', 'correctIndex',
+        'explanation', 'difficulty', 'active', 'authorUid',
+        'authorName', 'authorRole', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidBoundedString(data.courseId, 1, 64) &&
+      isValidBoundedString(data.prompt, 5, 500) &&
+      data.options is list &&
+      data.options.size() == 4 &&
+      isValidBoundedString(data.options[0], 1, 240) &&
+      isValidBoundedString(data.options[1], 1, 240) &&
+      isValidBoundedString(data.options[2], 1, 240) &&
+      isValidBoundedString(data.options[3], 1, 240) &&
+      data.correctIndex is number &&
+      data.correctIndex >= 0 &&
+      data.correctIndex <= 3 &&
+      isValidBoundedString(data.explanation, 0, 500) &&
+      data.difficulty in ['easy', 'medium', 'hard'] &&
+      data.active is bool &&
+      isValidBoundedString(data.authorUid, 1, 128) &&
+      isValidBoundedString(data.authorName, 1, 100) &&
+      data.authorRole in ['instructor', 'admin'] &&
+      data.updatedAt == request.time;
+    }
+
     function isValidCorporateRequest(data) {
       return data.keys().hasAll([
         'id', 'ownerUid', 'organizationName', 'contactName', 'contactPhone',
@@ -544,6 +591,55 @@ service cloud.firestore {
       data.updatedAt == request.time;
     }
 
+    function isValidWinterGameWallet(data, userId) {
+      return data.keys().hasAll([
+        'ownerUid', 'coins', 'totalCoinsEarned', 'bestScore', 'bestRunCoins',
+        'totalRuns', 'totalDeliveries', 'dailyRunsDate', 'dailyRunsUsed',
+        'dailyBonusRunsEarned', 'snowmanBonusDate', 'firstRunBonusClaimed',
+        'soundEnabled', 'redeemedCoupons', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'coins', 'totalCoinsEarned', 'bestScore', 'bestRunCoins',
+        'totalRuns', 'totalDeliveries', 'dailyRunsDate', 'dailyRunsUsed',
+        'dailyBonusRunsEarned', 'snowmanBonusDate', 'shareBonusDate', 'firstRunBonusClaimed',
+        'soundEnabled', 'redeemedCoupons', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerUid == userId &&
+      data.coins is number && data.coins >= 0 && data.coins <= 500000 &&
+      data.totalCoinsEarned is number && data.totalCoinsEarned >= 0 && data.totalCoinsEarned <= 5000000 &&
+      data.bestScore is number && data.bestScore >= 0 && data.bestScore <= 10000000 &&
+      data.bestRunCoins is number && data.bestRunCoins >= 0 && data.bestRunCoins <= 50000 &&
+      data.totalRuns is number && data.totalRuns >= 0 && data.totalRuns <= 100000 &&
+      data.totalDeliveries is number && data.totalDeliveries >= 0 && data.totalDeliveries <= 1000000 &&
+      isValidBoundedString(data.dailyRunsDate, 0, 20) &&
+      data.dailyRunsUsed is number && data.dailyRunsUsed >= 0 && data.dailyRunsUsed <= 100 &&
+      data.dailyBonusRunsEarned is number && data.dailyBonusRunsEarned >= 0 && data.dailyBonusRunsEarned <= 50 &&
+      isValidBoundedString(data.snowmanBonusDate, 0, 20) &&
+      (!data.keys().hasAny(['shareBonusDate']) || isValidBoundedString(data.shareBonusDate, 0, 20)) &&
+      data.firstRunBonusClaimed is bool &&
+      data.soundEnabled is bool &&
+      data.redeemedCoupons is list && data.redeemedCoupons.size() <= 40 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidWinterGameLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'avatarTheme', 'bestScore',
+        'totalDeliveries', 'totalRuns', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'avatarTheme', 'bestScore',
+        'totalDeliveries', 'totalRuns', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == uid &&
+      isValidBoundedString(data.displayName, 2, 80) &&
+      isValidBoundedString(data.avatarTheme, 0, 32) &&
+      data.bestScore is number && data.bestScore >= 0 && data.bestScore <= 10000000 &&
+      data.totalDeliveries is number && data.totalDeliveries >= 0 && data.totalDeliveries <= 1000000 &&
+      data.totalRuns is number && data.totalRuns >= 0 && data.totalRuns <= 100000 &&
+      data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /test/connection {
       allow get: if true;
@@ -559,7 +655,7 @@ service cloud.firestore {
 
     match /courses/{courseId} {
       allow get: if isValidId(courseId);
-      allow list: if resource.data.id is string;
+      allow list: if resource.data.id >= '';
       allow create: if isAdmin() && isValidId(courseId) && isValidCourse(incoming()) && incoming().id == courseId;
       allow update: if isAdmin() && isValidId(courseId) && isValidCourse(incoming()) && incoming().id == existing().id;
       allow delete: if isAdmin() && isValidId(courseId);
@@ -627,7 +723,7 @@ service cloud.firestore {
 
     match /courseReviews/{reviewId} {
       allow get: if isValidId(reviewId);
-      allow list: if resource.data.courseId is string;
+      allow list: if resource.data.courseId >= '';
       allow create: if isVerifiedUser() &&
         isValidId(reviewId) &&
         isValidCourseReview(incoming()) &&
@@ -661,7 +757,7 @@ service cloud.firestore {
 
     match /lessons/{lessonId} {
       allow get: if isValidId(lessonId);
-      allow list: if resource.data.courseId is string;
+      allow list: if resource.data.courseId >= '';
       allow create: if isAdmin() && isValidId(lessonId) && isValidLesson(incoming()) && incoming().id == lessonId;
       allow update: if isAdmin() && isValidId(lessonId) && isValidLesson(incoming()) && incoming().id == existing().id;
       allow delete: if isAdmin() && isValidId(lessonId);
@@ -756,6 +852,29 @@ service cloud.firestore {
         allow create: if isVerifiedUser() && isValidId(userId) && isValidId(lessonId) && isOwner(userId) && isValidLessonBookmark(incoming(), userId, lessonId) && incoming().createdAt == request.time;
         allow update: if isVerifiedUser() && isValidId(userId) && isValidId(lessonId) && isOwner(userId) && isValidLessonBookmark(incoming(), userId, lessonId) && incoming().createdAt == existing().createdAt;
         allow delete: if isValidId(userId) && isValidId(lessonId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /game/winter {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin() || (isOwner(userId) && resource.data.ownerUid == request.auth.uid);
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidWinterGameWallet(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidWinterGameWallet(incoming(), userId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'coins', 'totalCoinsEarned', 'bestScore', 'bestRunCoins', 'totalRuns',
+            'totalDeliveries', 'dailyRunsDate', 'dailyRunsUsed', 'dailyBonusRunsEarned',
+            'snowmanBonusDate', 'shareBonusDate', 'firstRunBonusClaimed', 'soundEnabled',
+            'redeemedCoupons', 'updatedAt'
+          ]);
+        allow delete: if isAdmin() && isValidId(userId);
       }
     }
 
@@ -854,7 +973,7 @@ service cloud.firestore {
 
     match /gamification/{uid} {
       allow get: if isValidId(uid);
-      allow list: if resource.data.xp is number;
+      allow list: if resource.data.xp >= 0;
       allow create: if isVerifiedUser() &&
         isValidId(uid) &&
         isValidUserGamification(incoming(), uid) &&
@@ -871,6 +990,26 @@ service cloud.firestore {
           'longestStreak', 'lastActiveDate', 'lessonsCompleted', 'quizzesPassed',
           'perfectQuizzes', 'certificatesCount', 'streakBonusXp', 'badges',
           'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /winterGameLeaderboard/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if resource.data.bestScore >= 0;
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidWinterGameLeaderboardEntry(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        (isOwner(uid) || isAdmin());
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidWinterGameLeaderboardEntry(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (isOwner(uid) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarTheme', 'bestScore', 'totalDeliveries', 'totalRuns', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(uid);
     }
@@ -950,6 +1089,24 @@ service cloud.firestore {
         incoming().ownerUid == existing().ownerUid &&
         incoming().createdAt == existing().createdAt;
       allow delete: if isAdmin() && isValidId(reqId);
+    }
+
+    match /quizQuestions/{questionId} {
+      allow get: if isValidId(questionId) && (existing().active == true || isQuizModerator());
+      allow list: if isAdmin() || resource.data.active == true || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+      allow create: if isQuizModerator() &&
+        isValidId(questionId) &&
+        isValidQuizQuestion(incoming()) &&
+        incoming().id == questionId &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (incoming().authorUid == request.auth.uid && incoming().authorRole == 'instructor'));
+      allow update: if isQuizModerator() &&
+        isValidId(questionId) &&
+        isValidQuizQuestion(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (existing().authorUid == request.auth.uid && incoming().authorUid == existing().authorUid && incoming().authorRole == 'instructor'));
+      allow delete: if isValidId(questionId) && (isAdmin() || (isInstructor() && existing().authorUid == request.auth.uid));
     }
   }
 }

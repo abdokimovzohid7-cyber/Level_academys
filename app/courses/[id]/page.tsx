@@ -7,6 +7,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Bell,
+  BellRing,
   BookOpen,
   Bookmark,
   CheckCircle2,
@@ -17,7 +19,6 @@ import {
   Flame,
   Gauge,
   Gift,
-  Infinity as InfinityIcon,
   Lock,
   Menu,
   Moon,
@@ -32,7 +33,6 @@ import {
   Trophy,
   Unlock,
   Upload,
-  VideoOff,
   X,
   XCircle,
 } from "lucide-react";
@@ -44,11 +44,15 @@ import {
   usePortalAuthState,
   useStickyHeaderScrolled,
 } from "@/app/components/HeaderProfileMenu";
-import { CheckoutPaymentMethod, PAYMENT_PROVIDERS } from "@/app/components/CourseCheckoutModal";
+import {
+  CheckoutPaymentMethod,
+  PAYMENT_PROVIDERS,
+} from "@/app/components/CourseCheckoutModal";
 import CourseReviewsSection from "@/app/components/CourseReviewsSection";
 import CourseForumSection from "@/app/components/CourseForumSection";
 import LessonCommentsSection from "@/app/components/LessonCommentsSection";
 import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
+import PreOrderWaitingRoom from "@/app/components/PreOrderWaitingRoom";
 import {
   CourseCertificate,
   CourseId,
@@ -144,6 +148,15 @@ export default function CourseLessonsPage() {
   const [gateGiftRedeeming, setGateGiftRedeeming] = useState(false);
   const [gateGiftError, setGateGiftError] = useState("");
 
+  const [waitlistEntries, setWaitlistEntries] = useState<
+    Array<{ courseId: string; name: string; contact: string; createdAt: string }>
+  >([]);
+  const [waitlistFormOpen, setWaitlistFormOpen] = useState(false);
+  const [waitlistName, setWaitlistName] = useState("");
+  const [waitlistContact, setWaitlistContact] = useState("");
+  const [waitlistError, setWaitlistError] = useState("");
+  const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
+
   const [quizAnswers, setQuizAnswers] = useState<number[]>(
     Array(QUIZ_LENGTH).fill(-1),
   );
@@ -161,6 +174,17 @@ export default function CourseLessonsPage() {
     const prefs = loadVideoPlayerPrefs();
     setPlaybackRate(prefs.playbackRate);
     setAutoPlayNext(prefs.autoPlayNext);
+    try {
+      const rawWaitlist = window.localStorage.getItem("level-course-waitlist");
+      if (rawWaitlist) {
+        const parsed = JSON.parse(rawWaitlist);
+        if (Array.isArray(parsed)) {
+          setWaitlistEntries(parsed);
+        }
+      }
+    } catch {
+      // Ignore invalid local waitlist JSON
+    }
   }, []);
 
   useEffect(() => {
@@ -176,6 +200,84 @@ export default function CourseLessonsPage() {
 
   const toggleTheme = () =>
     setTheme((current) => (current === "light" ? "dark" : "light"));
+
+  const isWaitlistSubscribed = Boolean(
+    course && waitlistEntries.some((entry) => entry.courseId === course.id),
+  );
+
+  const submitWaitlist = async (subscriberName: string, subscriberContact: string) => {
+    if (!course) return;
+    const cleanContact = subscriberContact.trim();
+    if (cleanContact.length < 4) {
+      setWaitlistError("Telefon raqamingiz yoki Telegram username kiriting.");
+      return;
+    }
+    setWaitlistError("");
+    setWaitlistSubmitting(true);
+    const nextEntry = {
+      courseId: course.id,
+      name: subscriberName.trim() || "Mehmon öquvçi",
+      contact: cleanContact,
+      createdAt: new Date().toISOString(),
+    };
+    const nextList = [
+      nextEntry,
+      ...waitlistEntries.filter((entry) => entry.courseId !== course.id),
+    ];
+    setWaitlistEntries(nextList);
+    try {
+      window.localStorage.setItem("level-course-waitlist", JSON.stringify(nextList));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    const notif = addLocalNotification({
+      ownerUid: auth.currentUser?.uid || user?.id,
+      type: "system",
+      title: `“${course.title}” oçilganda xabar beramiz`,
+      message: `Kurs işga tuşişi bilan ${cleanContact} orqali birinçilardan bölib xabardor qilinasiz.`,
+      href: `/courses/${course.id}`,
+    });
+    if (auth.currentUser && user) {
+      pushNotificationToFirestore({
+        ownerUid: auth.currentUser.uid,
+        id: notif.id,
+        type: "system",
+        title: notif.title,
+        message: notif.message,
+        href: notif.href,
+      }).catch(() => {});
+    }
+    fetch("/api/notify/telegram", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "fetch",
+      },
+      body: JSON.stringify({
+        notificationType: "waitlist",
+        courseTitle: course.title,
+        subscriberName: nextEntry.name,
+        subscriberContact: cleanContact,
+      }),
+    }).catch(() => {});
+
+    setWaitlistSubmitting(false);
+    setWaitlistFormOpen(false);
+    setWaitlistName("");
+    setWaitlistContact("");
+  };
+
+  const cancelWaitlist = () => {
+    if (!course) return;
+    const nextList = waitlistEntries.filter((entry) => entry.courseId !== course.id);
+    setWaitlistEntries(nextList);
+    try {
+      window.localStorage.setItem("level-course-waitlist", JSON.stringify(nextList));
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const courseLessons = useMemo(() => {
     if (!course) return [];
@@ -339,7 +441,9 @@ export default function CourseLessonsPage() {
 
   const openCheckout = (method: CheckoutPaymentMethod | null = null) => {
     if (!course) return;
-    router.push(`/checkout?course=${course.id}${method ? `&method=${method}` : ""}`);
+    router.push(
+      `/checkout?course=${course.id}${method ? `&method=${method}` : ""}`,
+    );
   };
 
   const courseProgress = useMemo(() => {
@@ -437,7 +541,7 @@ export default function CourseLessonsPage() {
         type: "system",
         title: `Yangi nişon: ${badge.title}!`,
         message: badge.description,
-        href: "/profile?tab=gamification",
+        href: "/xp",
       });
       if (user.id) {
         pushNotificationToFirestore({
@@ -446,7 +550,7 @@ export default function CourseLessonsPage() {
           type: "system",
           title: `Yangi nişon: ${badge.title}!`,
           message: badge.description,
-          href: "/profile?tab=gamification",
+          href: "/xp",
         }).catch(() => {});
       }
     });
@@ -726,8 +830,8 @@ export default function CourseLessonsPage() {
               </div>
             </div>
 
-            {/* Course Overview & Lifetime One-Time Payment Banner */}
-            <section className="course-hero-card">
+            {/* Course Overview & Launch / Price Banner */}
+            <section className={`course-hero-card${course.comingSoon ? " is-soon-hero" : ""}`}>
               <div className="course-hero-media">
                 <img src={course.image} alt={course.title} />
               </div>
@@ -752,18 +856,29 @@ export default function CourseLessonsPage() {
                 <h1>{course.title}</h1>
                 <p className="course-hero-desc">{course.fullDescription}</p>
 
-                <div className="course-lifetime-banner">
+                <div className={`course-lifetime-banner${course.comingSoon ? " is-soon-banner" : ""}`}>
                   <div className="lifetime-banner-left">
-                    <span className="lifetime-badge">
-                      <InfinityIcon size={15} />
-                      Faqat 1 marta tölov · Butun umr bepul kiriş
-                    </span>
+                    {course.comingSoon && (
+                      <span className="course-soon-hero-badge">
+                        <BellRing size={14} />
+                        TEZ KUNDA OCHILADI
+                      </span>
+                    )}
+                    <div className="course-hero-znachoks">
+                      <span className="course-price-znachok is-lg">
+                        {course.oneTimePrice}
+                      </span>
+                      {course.id === "computer" && (
+                        <span className="course-bonus-znachok">
+                          +Office bepul
+                        </span>
+                      )}
+                    </div>
                     <div className="lifetime-price-row">
-                      <strong>{course.oneTimePrice}</strong>
                       <small>
-                        Bir marta tölov qilganingizdan söng uşbu kursdagi hozirgi
-                        va keyinçalik yuklanadigan barça yangi darslar hamda 20
-                        talik testlar umrbod oçiq qoladi.
+                        {course.comingSoon
+                          ? "Uşbu yönaliş böyiça videodarslar va 20 talik testlar tayyorlanmoqda. Kurs oçilişi bilan birinçilardan bölib xabar oling."
+                          : "Kursdagi barça yuklangan va keyin qöşiladigan yangi videodarslar hamda 20 talik testlar oçiladi."}
                       </small>
                     </div>
                   </div>
@@ -775,9 +890,41 @@ export default function CourseLessonsPage() {
                         <span>
                           {user?.role === "instructor"
                             ? "Ustoz ruxsati faol"
-                            : "Umrbod kiriş faol"}
+                            : "Kurs kirişi faol"}
                         </span>
                       </div>
+                    ) : course.comingSoon ? (
+                      isWaitlistSubscribed ? (
+                        <div className="waitlist-status-wrap">
+                          <div className="waitlist-confirmed-pill">
+                            <CheckCircle2 size={16} />
+                            <span>Xabardor qilinasiz</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="waitlist-cancel-btn"
+                            onClick={cancelWaitlist}
+                          >
+                            Bekor qiliş
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="button-primary auth-animated-btn waitlist-notify-btn"
+                          disabled={waitlistSubmitting}
+                          onClick={() => {
+                            if (user?.contact) {
+                              void submitWaitlist(user.name, user.contact);
+                            } else {
+                              setWaitlistFormOpen((o) => !o);
+                              setWaitlistError("");
+                            }
+                          }}
+                        >
+                          <Bell size={16} /> Kurs oçilganda xabar beriş
+                        </button>
+                      )
                     ) : (
                       <button
                         type="button"
@@ -797,12 +944,53 @@ export default function CourseLessonsPage() {
                       </Link>
                     )}
                   </div>
+
+                  {course.comingSoon && !isUnlocked && waitlistFormOpen && !isWaitlistSubscribed && (
+                    <form
+                      className="waitlist-inline-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void submitWaitlist(waitlistName, waitlistContact);
+                      }}
+                      noValidate
+                    >
+                      <div className="waitlist-inline-inputs">
+                        <input
+                          type="text"
+                          value={waitlistName}
+                          onChange={(e) => setWaitlistName(e.target.value)}
+                          placeholder="Ismingiz (ixtiyoriy)"
+                          maxLength={80}
+                        />
+                        <input
+                          type="text"
+                          value={waitlistContact}
+                          onChange={(e) => {
+                            setWaitlistContact(e.target.value);
+                            setWaitlistError("");
+                          }}
+                          placeholder="Telefon (+998...) yoki @telegram"
+                          maxLength={100}
+                          required
+                        />
+                        <button
+                          type="submit"
+                          disabled={waitlistSubmitting}
+                          className="button-primary"
+                        >
+                          {waitlistSubmitting ? "Saqlanmoqda..." : "Tasdiqlaş"}
+                        </button>
+                      </div>
+                      {waitlistError && <p className="enroll-error">{waitlistError}</p>}
+                    </form>
+                  )}
                 </div>
               </div>
             </section>
 
             {/* Free Course Trial / Intro Video Section */}
             <section
+              id="trial-video-preview"
               className="course-trial-video-card"
               aria-label="Sinov video roligi"
             >
@@ -825,7 +1013,7 @@ export default function CourseLessonsPage() {
                     <strong>Sinov video roligi tayyorlanmoqda</strong>
                     <p>
                       Ustoz tomonidan kurs uçun qisqa sinov videosi yuklanişi
-                      bilan şu yerda bepul tomosha qilişingiz mumkin.
+                      bilan şu yerda bepul tomoşa qilişingiz mumkin.
                     </p>
                     {user?.role === "instructor" && (
                       <Link
@@ -861,66 +1049,111 @@ export default function CourseLessonsPage() {
                 </p>
 
                 {!isUnlocked ? (
-                  <div className="trial-purchase-box">
-                    <div className="trial-purchase-top">
-                      <div>
-                        <span>1 martalik töliq kurs narxi</span>
-                        <strong>{course.oneTimePrice}</strong>
-                      </div>
-                      <button
-                        type="button"
-                        className="button-primary auth-animated-btn"
-                        onClick={() => openCheckout(null)}
-                      >
-                        <ShoppingBag size={16} /> Harid qiliş{" "}
-                        <ArrowRight size={15} className="btn-icon-shift" />
-                      </button>
-                    </div>
-
-                    {course.id === "computer" && (
-                      <div className="checkout-bonus-banner">
-                        <Gift size={16} className="bonus-inline-icon" />
-                        <span>
-                          Bonus: Kompyuter savodxonligi harid qilinsa,{" "}
-                          <strong>Office dasturlari</strong> kursi BEPUL qöşib
-                          beriladi!
-                        </span>
-                      </div>
-                    )}
-                    {course.id === "office" && (
-                      <div className="checkout-bonus-banner">
-                        <Sparkles size={16} className="bonus-inline-icon" />
-                        <span>
-                          Maslahat: <strong>Kompyuter savodxonligi</strong>{" "}
-                          kursini harid qilsangiz, uşbu Office dasturlari kursi
-                          BEPUL qöşib beriladi!
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="trial-payment-badges">
-                      <span className="trial-pay-label">Tölov usullari:</span>
-                      <div className="trial-pay-chips">
-                        {PAYMENT_PROVIDERS.map((provider) => (
+                  course.comingSoon ? (
+                    <div className="trial-purchase-box is-soon-box">
+                      <div className="trial-purchase-top">
+                        <div>
+                          <span>Rejalaştirilgan kurs narxi</span>
+                          <div className="course-hero-znachoks">
+                            <span className="course-price-znachok is-lg">
+                              {course.oneTimePrice}
+                            </span>
+                          </div>
+                        </div>
+                        {isWaitlistSubscribed ? (
+                          <div className="waitlist-confirmed-pill">
+                            <CheckCircle2 size={16} />
+                            <span>Xabardor qilinasiz</span>
+                          </div>
+                        ) : (
                           <button
-                            key={provider.id}
                             type="button"
-                            className="pay-chip-logo-btn"
-                            title={`${provider.name} bilan tölov qiliş`}
-                            aria-label={`${provider.name} bilan tölov qiliş`}
-                            onClick={() => openCheckout(provider.id)}
+                            className="button-primary auth-animated-btn waitlist-notify-btn"
+                            onClick={() => {
+                              if (user?.contact) {
+                                void submitWaitlist(user.name, user.contact);
+                              } else {
+                                setWaitlistFormOpen(true);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }
+                            }}
                           >
-                            <PaymentProviderLogo provider={provider.id} size="sm" />
+                            <Bell size={16} /> Kurs oçilganda xabar beriş
                           </button>
-                        ))}
+                        )}
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="trial-purchase-box">
+                      <div className="trial-purchase-top">
+                        <div>
+                          <span>Töliq kurs narxi</span>
+                          <div className="course-hero-znachoks">
+                            <span className="course-price-znachok is-lg">
+                              {course.oneTimePrice}
+                            </span>
+                            {course.id === "computer" && (
+                              <span className="course-bonus-znachok">
+                                +Office bepul
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="button-primary auth-animated-btn"
+                          onClick={() => openCheckout(null)}
+                        >
+                          <ShoppingBag size={16} /> Harid qiliş{" "}
+                          <ArrowRight size={15} className="btn-icon-shift" />
+                        </button>
+                      </div>
+
+                      {course.id === "computer" && (
+                        <div className="checkout-bonus-banner">
+                          <Gift size={16} className="bonus-inline-icon" />
+                          <span>
+                            Bonus: Kompyuter savodxonligi harid qilinsa,{" "}
+                            <strong>Office dasturlari</strong> kursi BEPUL qöşib
+                            beriladi!
+                          </span>
+                        </div>
+                      )}
+                      {course.id === "office" && (
+                        <div className="checkout-bonus-banner">
+                          <Sparkles size={16} className="bonus-inline-icon" />
+                          <span>
+                            Maslahat: <strong>Kompyuter savodxonligi</strong>{" "}
+                            kursini harid qilsangiz, uşbu Office dasturlari kursi
+                            BEPUL qöşib beriladi!
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="trial-payment-badges">
+                        <span className="trial-pay-label">Tölov usullari:</span>
+                        <div className="trial-pay-chips">
+                          {PAYMENT_PROVIDERS.map((provider) => (
+                            <button
+                              key={provider.id}
+                              type="button"
+                              className="pay-chip-logo-btn"
+                              title={`${provider.name} bilan tölov qiliş`}
+                              aria-label={`${provider.name} bilan tölov qiliş`}
+                              onClick={() => openCheckout(provider.id)}
+                            >
+                              <PaymentProviderLogo provider={provider.id} size="sm" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )
                 ) : (
                   <div className="trial-unlocked-note">
                     <CheckCircle2 size={18} />
                     <span>
-                      Sizda uşbu kursga umrbod kiriş huquqi faol. Quyidan
+                      Sizda uşbu kursga kiriş huquqi faol. Quyidan
                       barça yuklangan darslarni körişingiz mumkin.
                     </span>
                   </div>
@@ -949,9 +1182,9 @@ export default function CourseLessonsPage() {
                 <div className="progress-banner-right">
                   {user && gamification && (
                     <Link
-                      href="/profile?tab=gamification"
+                      href="/xp"
                       className="gamification-xp-pill"
-                      title="XP ballar, nişonlar va reytingni köriş"
+                      title="XP va Level tizimi diagrammalarini köriş"
                     >
                       <Trophy size={14} />
                       <span>{gamification.xp.toLocaleString("ru-RU")} XP</span>
@@ -985,7 +1218,7 @@ export default function CourseLessonsPage() {
               <div className="gamification-toast" role="status">
                 <Trophy size={17} />
                 <span>{xpRewardToast}</span>
-                <Link href="/profile?tab=gamification">Reytingni köriş</Link>
+                <Link href="/leaderboard">Reytingni köriş</Link>
               </div>
             )}
 
@@ -1188,33 +1421,18 @@ export default function CourseLessonsPage() {
                     <p>Iltimos, çap tarafdan darsni tanlang.</p>
                   </div>
                 ) : activeLesson.status !== "ready" ? (
-                  <div className="portal-preparing-state">
-                    <div className="preparing-icon-wrap">
-                      <VideoOff size={32} />
-                    </div>
-                    <span className="preparing-kicker">
-                      {course.title} · {activeLesson.title}
-                    </span>
-                    <h2>Uşbu dars videosi hali yuklanmoqda</h2>
-                    <p>
-                      Ustoz tomonidan videodars yuklanişi bilan uşbu bölimga
-                      videodars, qisqa izoh va <strong>20 ta test</strong>{" "}
-                      qöşiladi. Bir marta tölov qilgan öquvçilar yangi
-                      yuklangan darslarni ham qayta tölovsiz körişadi.
-                    </p>
-                    <div className="preparing-preview-summary">
-                      <strong>Dars mavzusi haqida qisqa izoh:</strong>
-                      <p>{activeLesson.shortDescription}</p>
-                    </div>
-                    {user?.role === "instructor" && (
-                      <Link
-                        href={`/portal?course=${course.id}`}
-                        className="button-primary auth-animated-btn"
-                      >
-                        <Upload size={16} /> Ustoz panelidan dars yuklaş
-                      </Link>
-                    )}
-                  </div>
+                  <PreOrderWaitingRoom
+                    course={course}
+                    activeLesson={activeLesson}
+                    isUnlocked={isUnlocked}
+                    user={user}
+                    hasTrialVideo={Boolean(trialVideoPlaybackUrl)}
+                    onWatchTrialVideo={() => {
+                      const el = document.getElementById("trial-video-preview");
+                      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                    onOpenCheckout={() => openCheckout(null)}
+                  />
                 ) : !isUnlocked ? (
                   /* ONE-TIME LIFETIME PAYMENT GATE FOR UPLOADED LESSONS */
                   <div className="course-payment-gate">
@@ -1226,7 +1444,7 @@ export default function CourseLessonsPage() {
                     </span>
                     <h2>{activeLesson.title}</h2>
                     <p className="payment-gate-lead">
-                      Uşbu yuklangan videodarsni tomosha qiliş va mavzu böyiça{" "}
+                      Uşbu yuklangan videodarsni tomoşa qiliş va mavzu böyiça{" "}
                       <strong>20 ta test</strong>ni yeçiş uçun kursga{" "}
                       <strong>faqat 1 marta</strong> tölov qiliş kifoya —
                       keyinçalik butun umr qayta tölov qilmaydi.
@@ -1790,7 +2008,6 @@ export default function CourseLessonsPage() {
           </div>
         )}
       </div>
-
 
       <CertificateCardModal
         isOpen={certModalOpen}

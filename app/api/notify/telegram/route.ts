@@ -38,28 +38,44 @@ export async function POST(request: NextRequest) {
     const preferredTime = cleanText(body.preferredTime, 80);
     const note = cleanText(body.note, 400);
     if (!studentName || !studentContact || !courseTitle) {
-      return NextResponse.json({ error: "Kurs arizasi ma’lumotlari to‘liq emas." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Kurs arizasi ma’lumotlari töliq emas." },
+        { status: 400 },
+      );
     }
     if (!botToken || !chatId) {
-      return NextResponse.json({ ok: true, delivered: false, reason: "not_configured" });
+      return NextResponse.json({
+        ok: true,
+        delivered: false,
+        reason: "not_configured",
+      });
     }
     const message = [
       "🎓 YANGI KURS ARIZASI — LEVEL Academy",
-      `👤 O‘quvchi: ${studentName}`,
+      `👤 Öquvçi: ${studentName}`,
       `📱 Aloqa: ${studentContact}`,
       `📚 Kurs: ${courseTitle}`,
       preferredTime ? `🕒 Qulay vaqt: ${preferredTime}` : "",
       note ? `📝 Izoh: ${note}` : "",
-    ].filter(Boolean).join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
     try {
-      const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, text: message }),
-      });
+      const tgRes = await fetch(
+        `https://api.telegram.org/bot${botToken}/sendMessage`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text: message }),
+        },
+      );
       return NextResponse.json({ ok: true, delivered: tgRes.ok });
     } catch {
-      return NextResponse.json({ ok: true, delivered: false, reason: "network_error" });
+      return NextResponse.json({
+        ok: true,
+        delivered: false,
+        reason: "network_error",
+      });
     }
   }
 
@@ -111,6 +127,50 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, delivered: tgRes.ok });
     } catch {
       return NextResponse.json({ ok: true, delivered: false, reason: "network_error" });
+    }
+  }
+
+  if (notificationType === "waitlist") {
+    const courseTitle = cleanText(body.courseTitle, 120);
+    const subscriberName = cleanText(body.subscriberName, 100);
+    const subscriberContact = cleanText(body.subscriberContact, 120);
+    if (!courseTitle || !subscriberContact) {
+      return NextResponse.json(
+        { error: "Kutiş röyxati ma’lumotlari töliq emas." },
+        { status: 400 },
+      );
+    }
+    if (!botToken || !chatId) {
+      return NextResponse.json({
+        ok: true,
+        delivered: false,
+        reason: "not_configured",
+      });
+    }
+    const text = [
+      "🔔 YANGI KUTIŞ RÖYXATI (TEZ KUNDA) — LEVEL Academy",
+      `📚 Kurs: ${courseTitle}`,
+      subscriberName ? `👤 Qiziquvçi: ${subscriberName}` : "",
+      `📱 Aloqa: ${subscriberContact}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      const tgRes = await fetch(
+        `https://api.telegram.org/bot${botToken}/sendMessage`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text }),
+        },
+      );
+      return NextResponse.json({ ok: true, delivered: tgRes.ok });
+    } catch {
+      return NextResponse.json({
+        ok: true,
+        delivered: false,
+        reason: "network_error",
+      });
     }
   }
 

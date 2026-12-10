@@ -24,7 +24,6 @@ import {
   BadgeId,
   BroadcastAnnouncement,
   COURSE_BUNDLES,
-  COURSES,
   CorporateRequestRecord,
   CourseBundleRecord,
   CourseCertificate,
@@ -33,6 +32,7 @@ import {
   CourseId,
   CourseInfo,
   CourseReviewRecord,
+  CustomQuizQuestionRecord,
   DEFAULT_COURSE_BUNDLES,
   DEFAULT_PAYMENT_SETTINGS,
   ForumTopicTag,
@@ -60,6 +60,7 @@ import {
   deleteLocalCourseBundle,
   deleteLocalForumPost,
   deleteLocalForumReply,
+  deleteLocalQuizQuestion,
   expandCourseIdsWithBundles,
   generateGiftVoucherCode,
   loadCertificates,
@@ -75,11 +76,13 @@ import {
   loadLocalGamification,
   loadLocalGiftVouchers,
   loadLocalNotifications,
-  loadPaymentRecords,
+  loadLocalQuizQuestions,
   loadPaymentSettings,
+  loadPaymentRecords,
   loadPortalLessons,
   loadPortalUser,
   loadPromoCodes,
+  mergeBuiltInCourses,
   normalizeGiftVoucherCode,
   normalizePromoCode,
   normalizeReferralCode,
@@ -97,6 +100,7 @@ import {
   saveLocalGiftVouchers,
   saveLocalLeaderboard,
   saveLocalNotifications,
+  saveLocalQuizQuestions,
   savePaymentRecords,
   savePaymentSettings,
   savePortalLessons,
@@ -112,6 +116,7 @@ import {
   upsertLocalGiftVoucher,
   upsertLocalLeaderboardEntry,
   upsertLocalLessonProgress,
+  upsertLocalQuizQuestion,
   upsertLocalReferralRecord,
 } from "@/lib/academy-data";
 import {
@@ -121,6 +126,16 @@ import {
   handleFirestoreError,
   isGoogleAdminEmail,
 } from "@/lib/firebase-client";
+import {
+  RedeemedGameCoupon,
+  WinterGameLeaderboardEntry,
+  WinterGameWallet,
+  hydrateWinterGameWalletFromCloud,
+  loadLocalWinterLeaderboard,
+  loadWinterGameWallet,
+  saveLocalWinterLeaderboard,
+  upsertLocalWinterLeaderboardEntry,
+} from "@/lib/winter-game-store";
 
 export function sanitizeFirestoreId(raw: string): string {
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9_\-]/g, "-");
@@ -235,10 +250,16 @@ function buildPaymentConfigPayload(settings: PaymentSettings) {
   };
 }
 
-export async function syncPublicCatalogFromFirestore(): Promise<void> {
-  if (typeof window === "undefined") return;
+export async function syncPublicCatalogFromFirestore(): Promise<{
+  remoteCoursesCount: number;
+}> {
+  if (typeof window === "undefined") return { remoteCoursesCount: 0 };
+  let remoteCoursesCount = 0;
   try {
-    const coursesSnap = await getDocs(query(collection(db, "courses"), limit(40)));
+    const coursesSnap = await getDocs(
+      query(collection(db, "courses"), where("id", ">=", ""), limit(40)),
+    );
+    remoteCoursesCount = coursesSnap.size;
     if (!coursesSnap.empty) {
       const remoteCourses: CourseInfo[] = coursesSnap.docs.map((d) => {
         const data = d.data();
@@ -272,16 +293,13 @@ export async function syncPublicCatalogFromFirestore(): Promise<void> {
           modules: Array.isArray(data.modules) ? data.modules : [],
         };
       });
-      const remoteIds = new Set(remoteCourses.map((course) => course.id));
-      const mergedCourses = [
-        ...remoteCourses,
-        ...COURSES.filter((course) => !remoteIds.has(course.id)),
-      ];
-      mergedCourses.sort((a, b) => a.number.localeCompare(b.number));
-      saveCourses(mergedCourses);
+      remoteCourses.sort((a, b) => a.number.localeCompare(b.number));
+      saveCourses(mergeBuiltInCourses(remoteCourses));
     }
 
-    const lessonsSnap = await getDocs(query(collection(db, "lessons"), limit(150)));
+    const lessonsSnap = await getDocs(
+      query(collection(db, "lessons"), where("courseId", ">=", ""), limit(150)),
+    );
     if (!lessonsSnap.empty) {
       const localLessons = loadPortalLessons();
       const localById = new Map(localLessons.map((l) => [l.id, l]));
@@ -353,8 +371,10 @@ export async function syncPublicCatalogFromFirestore(): Promise<void> {
       syncPromoCodesFromFirestore().catch(() => {}),
       syncCourseReviewsFromFirestore().catch(() => {}),
     ]);
+    return { remoteCoursesCount };
   } catch (error) {
     console.warn("Public catalog sync skipped:", error);
+    return { remoteCoursesCount };
   }
 }
 
@@ -438,87 +458,43 @@ function buildCourseBundleDocPayload(bundle: CourseBundleRecord) {
   };
 }
 
-/**
- * One-time, non-destructive bootstrap for a new Firestore database.
- *
- * Existing cloud collections are authoritative: this function never overwrites
- * an existing course, lesson, bundle, or payment configuration with browser
- * localStorage data. Admin edits must use the focused write functions below.
- */
 export async function syncAllCatalogToFirestore(): Promise<{
   coursesCount: number;
   lessonsCount: number;
-  initialized: string[];
 }> {
   if (!auth.currentUser) {
     throw new Error("Avval Admin Google hisobi bilan ulaning.");
   }
-
-  const [remoteCourses, remoteLessons, remoteBundles, remotePaymentConfig] =
-    await Promise.all([
-      getDocs(query(collection(db, "courses"), limit(100))),
-      getDocs(query(collection(db, "lessons"), limit(300))),
-      getDocs(query(collection(db, "courseBundles"), limit(1))),
-      getDoc(doc(db, "paymentConfig", "public")),
-    ]);
-
   const courses = loadCourses();
   const lessons = loadPortalLessons();
-  const bundles = loadCourseBundles();
   const paymentSettings = loadPaymentSettings();
+  const bundles = loadCourseBundles();
+  const adminPromos = loadPromoCodes().filter((p) => p.source !== "winter_game");
+
   const batch = writeBatch(db);
-  const initialized: string[] = [];
-
-  const remoteCourseIds = new Set(remoteCourses.docs.map((item) => item.id));
-  const coursesToCreate = remoteCourses.empty
-    ? courses
-    : courses.filter((course) => !remoteCourseIds.has(sanitizeFirestoreId(course.id)));
-  if (coursesToCreate.length > 0) {
-    coursesToCreate.forEach((course) => {
-      const id = sanitizeFirestoreId(course.id);
-      batch.set(doc(db, "courses", id), buildCourseDocPayload(course));
-    });
-    initialized.push("courses");
-  }
-
-  const remoteLessonIds = new Set(remoteLessons.docs.map((item) => item.id));
-  const lessonsToCreate = remoteLessons.empty
-    ? lessons
-    : lessons.filter((lesson) => !remoteLessonIds.has(sanitizeFirestoreId(lesson.id)));
-  if (lessonsToCreate.length > 0) {
-    lessonsToCreate.forEach((lesson) => {
-      const id = sanitizeFirestoreId(lesson.id);
-      batch.set(doc(db, "lessons", id), buildLessonDocPayload(lesson));
-    });
-    initialized.push("lessons");
-  }
-
-  if (remoteBundles.empty && bundles.length > 0) {
-    bundles.forEach((bundle) => {
-      const id = sanitizeFirestoreId(bundle.id);
-      batch.set(doc(db, "courseBundles", id), buildCourseBundleDocPayload(bundle));
-    });
-    initialized.push("courseBundles");
-  }
-
-  if (!remotePaymentConfig.exists()) {
-    batch.set(
-      doc(db, "paymentConfig", "public"),
-      buildPaymentConfigPayload(paymentSettings),
-    );
-    initialized.push("paymentConfig");
-  }
+  courses.forEach((course) => {
+    const id = sanitizeFirestoreId(course.id);
+    batch.set(doc(db, "courses", id), buildCourseDocPayload(course));
+  });
+  lessons.forEach((lesson) => {
+    const id = sanitizeFirestoreId(lesson.id);
+    batch.set(doc(db, "lessons", id), buildLessonDocPayload(lesson));
+  });
+  batch.set(
+    doc(db, "paymentConfig", "public"),
+    buildPaymentConfigPayload(paymentSettings),
+  );
 
   try {
-    if (initialized.length > 0) await batch.commit();
-    await syncPublicCatalogFromFirestore();
-    return {
-      coursesCount: remoteCourses.size + coursesToCreate.length,
-      lessonsCount: remoteLessons.size + lessonsToCreate.length,
-      initialized,
-    };
+    await batch.commit();
+    // Sync bundles & promo codes individually so existing docs preserve immutable createdAt
+    await Promise.allSettled([
+      ...bundles.map((bundle) => syncCourseBundleToFirestore(bundle)),
+      ...adminPromos.map((promo) => savePromoCodeToFirestore(promo)),
+    ]);
+    return { coursesCount: courses.length, lessonsCount: lessons.length };
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, "catalog/bootstrap");
+    handleFirestoreError(error, OperationType.WRITE, "courses/lessons/paymentConfig");
   }
 }
 
@@ -860,6 +836,58 @@ export async function submitPaymentOrderToFirestore(
   }
 }
 
+export async function createAdminConfirmedPaymentOrderInFirestore(
+  order: PaymentRecord,
+): Promise<void> {
+  if (!auth.currentUser || !isGoogleAdminEmail(auth.currentUser.email)) return;
+  const id = sanitizeFirestoreId(order.id);
+  const path = `paymentOrders/${id}`;
+  const ownerUid = boundStr(
+    order.ownerUid || order.studentId || auth.currentUser.uid,
+    128,
+  );
+  const payload = {
+    id,
+    ownerUid,
+    studentId: boundStr(order.studentId || ownerUid, 128),
+    studentName: boundStr(order.studentName, 100, "Öquvçi"),
+    studentContact: boundStr(order.studentContact, 120, "Aloqa"),
+    courseId: boundStr(order.courseId, 64),
+    courseTitle: boundStr(order.courseTitle, 120),
+    amountText: boundStr(order.amountText, 40),
+    amountValue: Math.max(0, Math.min(100000000, Number(order.amountValue || 0))),
+    method: order.method,
+    status: order.status === "rejected" ? "rejected" : "confirmed",
+    receiptDataUrl: boundStr(order.receiptDataUrl ?? "", 380000),
+    receiptFileName: boundStr(order.receiptFileName ?? "", 140),
+    promoCode: boundStr(order.promoCode ?? "", 32),
+    discountPercent: Math.max(0, Math.min(95, Math.round(order.discountPercent ?? 0))),
+    originalAmountText: boundStr(order.originalAmountText ?? "", 40),
+    referralCode: boundStr(order.referralCode ?? "", 32),
+    referrerUid: boundStr(order.referrerUid ?? "", 128),
+    referralBonusSom: Math.max(
+      0,
+      Math.min(500000, Math.round(order.referralBonusSom ?? 0)),
+    ),
+    bundleCourseIds: Array.isArray(order.bundleCourseIds)
+      ? order.bundleCourseIds.map((c) => sanitizeFirestoreId(c)).slice(0, 15)
+      : [],
+    isGift: Boolean(order.isGift),
+    giftRecipientName: boundStr(order.giftRecipientName ?? "", 100),
+    giftMessage: boundStr(order.giftMessage ?? "", 240),
+    generatedGiftCode: boundStr(order.generatedGiftCode ?? "", 32),
+    note: boundStr(order.note ?? "", 300),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, "paymentOrders", id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
 export async function loadPaymentOrdersFromFirestore(
   isAdminUser: boolean,
 ): Promise<PaymentRecord[]> {
@@ -923,6 +951,15 @@ export async function loadPaymentOrdersFromFirestore(
     });
     if (isAdminUser && remoteOrders.length > 0) {
       savePaymentRecords(remoteOrders);
+    } else if (!isAdminUser && remoteOrders.length > 0) {
+      const localOrders = loadPaymentRecords();
+      const byId = new Map<string, PaymentRecord>();
+      localOrders.forEach((o) => byId.set(o.id, o));
+      remoteOrders.forEach((o) => byId.set(o.id, o));
+      const merged = Array.from(byId.values()).sort((a, b) =>
+        (b.createdAt || "").localeCompare(a.createdAt || ""),
+      );
+      savePaymentRecords(merged);
     }
     return remoteOrders;
   } catch (error) {
@@ -1496,20 +1533,37 @@ export async function syncPromoCodesFromFirestore(): Promise<PromoCodeRecord[]> 
         id: String(data.id || d.id),
         code: normalizePromoCode(String(data.code || d.id)),
         discountPercent: Math.max(
-          5,
+          3,
           Math.min(95, Math.round(Number(data.discountPercent || 10))),
         ),
         courseId: String(data.courseId || "all"),
         description: String(data.description || ""),
         active: Boolean(data.active),
         expiresAt: data.expiresAt ? String(data.expiresAt) : undefined,
+        singleUse: typeof data.singleUse === "boolean" ? data.singleUse : undefined,
+        usedAt: data.usedAt ? String(data.usedAt) : undefined,
+        usedOrderId: data.usedOrderId ? String(data.usedOrderId) : undefined,
+        source:
+          data.source === "winter_game"
+            ? "winter_game"
+            : data.source === "admin"
+              ? "admin"
+              : undefined,
         createdAt: toIsoString(data.createdAt),
         updatedAt: toIsoString(data.updatedAt),
       };
     });
     if (isAdmin || remotePromos.length > 0) {
-      savePromoCodes(remotePromos);
-      return remotePromos;
+      const localGamePromos = loadPromoCodes().filter(
+        (p) => p.source === "winter_game",
+      );
+      const remoteCodes = new Set(remotePromos.map((p) => normalizePromoCode(p.code)));
+      const merged = [
+        ...remotePromos,
+        ...localGamePromos.filter((p) => !remoteCodes.has(normalizePromoCode(p.code))),
+      ];
+      savePromoCodes(merged);
+      return merged;
     }
     return loadPromoCodes();
   } catch (error) {
@@ -1525,35 +1579,31 @@ export async function savePromoCodeToFirestore(
   const safeId = sanitizeFirestoreId(promo.id);
   const ref = doc(db, "promoCodes", safeId);
   const path = `promoCodes/${safeId}`;
+  const commonFields = {
+    code: normalizePromoCode(promo.code),
+    discountPercent: Math.max(
+      3,
+      Math.min(95, Math.round(promo.discountPercent)),
+    ),
+    courseId: boundStr(promo.courseId || "all", 64),
+    description: boundStr(promo.description, 200),
+    active: Boolean(promo.active),
+    expiresAt: boundStr(promo.expiresAt ?? "", 20),
+    singleUse: Boolean(promo.singleUse),
+    usedAt: boundStr(promo.usedAt ?? "", 40),
+    usedOrderId: boundStr(promo.usedOrderId ?? "", 128),
+    source: promo.source === "winter_game" ? "winter_game" : "admin",
+    updatedAt: serverTimestamp(),
+  };
   try {
     const existingSnap = await getDoc(ref);
     if (existingSnap.exists()) {
-      await updateDoc(ref, {
-        code: normalizePromoCode(promo.code),
-        discountPercent: Math.max(
-          5,
-          Math.min(95, Math.round(promo.discountPercent)),
-        ),
-        courseId: boundStr(promo.courseId || "all", 64),
-        description: boundStr(promo.description, 200),
-        active: Boolean(promo.active),
-        expiresAt: boundStr(promo.expiresAt ?? "", 20),
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(ref, commonFields);
     } else {
       await setDoc(ref, {
         id: safeId,
-        code: normalizePromoCode(promo.code),
-        discountPercent: Math.max(
-          5,
-          Math.min(95, Math.round(promo.discountPercent)),
-        ),
-        courseId: boundStr(promo.courseId || "all", 64),
-        description: boundStr(promo.description, 200),
-        active: Boolean(promo.active),
-        expiresAt: boundStr(promo.expiresAt ?? "", 20),
+        ...commonFields,
         createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
       });
     }
   } catch (error) {
@@ -1587,13 +1637,22 @@ export async function lookupPromoCodeInFirestore(
       id: String(data.id || snap.id),
       code: normalizePromoCode(String(data.code || snap.id)),
       discountPercent: Math.max(
-        5,
+        3,
         Math.min(95, Math.round(Number(data.discountPercent || 10))),
       ),
       courseId: String(data.courseId || "all"),
       description: String(data.description || ""),
       active: Boolean(data.active),
       expiresAt: data.expiresAt ? String(data.expiresAt) : undefined,
+      singleUse: typeof data.singleUse === "boolean" ? data.singleUse : undefined,
+      usedAt: data.usedAt ? String(data.usedAt) : undefined,
+      usedOrderId: data.usedOrderId ? String(data.usedOrderId) : undefined,
+      source:
+        data.source === "winter_game"
+          ? "winter_game"
+          : data.source === "admin"
+            ? "admin"
+            : undefined,
       createdAt: toIsoString(data.createdAt),
       updatedAt: toIsoString(data.updatedAt),
     };
@@ -1616,7 +1675,11 @@ export async function syncCourseReviewsFromFirestore(
           where("courseId", "==", sanitizeFirestoreId(courseId)),
           limit(100),
         )
-      : query(collection(db, "courseReviews"), limit(150));
+      : query(
+          collection(db, "courseReviews"),
+          where("courseId", ">=", ""),
+          limit(150),
+        );
     const snap = await getDocs(q);
     const remoteReviews: CourseReviewRecord[] = snap.docs.map((d) => {
       const data = d.data();
@@ -2239,6 +2302,7 @@ export async function loadLeaderboardFromFirestore(
     const snap = await getDocs(
       query(
         collection(db, "gamification"),
+        where("xp", ">=", 0),
         orderBy("xp", "desc"),
         limit(maxLimit),
       ),
@@ -3041,5 +3105,434 @@ export async function deleteCorporateRequestFromFirestore(
     handleFirestoreError(error, OperationType.DELETE, `corporateRequests/${safeId}`);
   }
 }
+
+// ==========================================
+// #18 CUSTOM INTERACTIVE QUIZ BANK (FIRESTORE)
+// ==========================================
+
+function mapQuizQuestionDoc(
+  docId: string,
+  data: Record<string, unknown>,
+): CustomQuizQuestionRecord {
+  const rawOptions = Array.isArray(data.options)
+    ? data.options.map((o) => String(o ?? "")).slice(0, 4)
+    : [];
+  while (rawOptions.length < 4) {
+    rawOptions.push("");
+  }
+  const difficulty =
+    data.difficulty === "easy" || data.difficulty === "hard"
+      ? data.difficulty
+      : "medium";
+  const rawCorrect = Number(data.correctIndex ?? 0);
+  const correctIndex =
+    Number.isFinite(rawCorrect) && rawCorrect >= 0 && rawCorrect <= 3
+      ? Math.round(rawCorrect)
+      : 0;
+
+  return {
+    id: String(data.id || docId),
+    courseId: String(data.courseId || "general"),
+    prompt: String(data.prompt || ""),
+    options: [rawOptions[0], rawOptions[1], rawOptions[2], rawOptions[3]],
+    correctIndex,
+    explanation: String(data.explanation || ""),
+    difficulty,
+    active: data.active !== false,
+    authorUid: String(data.authorUid || ""),
+    authorName: String(data.authorName || "Ustoz"),
+    authorRole: data.authorRole === "admin" ? "admin" : "instructor",
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+export async function loadCustomQuizQuestionsFromFirestore(
+  includeAll = false,
+): Promise<CustomQuizQuestionRecord[]> {
+  try {
+    const isAdminUser = Boolean(
+      includeAll && auth.currentUser && isGoogleAdminEmail(auth.currentUser.email),
+    );
+    const q = isAdminUser
+      ? query(collection(db, "quizQuestions"), limit(200))
+      : query(
+          collection(db, "quizQuestions"),
+          where("active", "==", true),
+          limit(200),
+        );
+    const snap = await getDocs(q);
+    const mergedMap = new Map<string, CustomQuizQuestionRecord>();
+
+    snap.docs.forEach((d) => {
+      const item = mapQuizQuestionDoc(d.id, d.data());
+      if (item.prompt && item.options.every((o) => o.trim().length > 0)) {
+        mergedMap.set(item.id, item);
+      }
+    });
+
+    if (!isAdminUser && auth.currentUser) {
+      try {
+        const ownSnap = await getDocs(
+          query(
+            collection(db, "quizQuestions"),
+            where("authorUid", "==", auth.currentUser.uid),
+            limit(100),
+          ),
+        );
+        ownSnap.docs.forEach((d) => {
+          const item = mapQuizQuestionDoc(d.id, d.data());
+          if (item.prompt && item.options.every((o) => o.trim().length > 0)) {
+            mergedMap.set(item.id, item);
+          }
+        });
+      } catch {
+        // Non-fatal: student or no custom drafts yet
+      }
+    }
+
+    // Keep offline/local-credential drafts authored without Firebase Auth
+    loadLocalQuizQuestions().forEach((localItem) => {
+      if (localItem.id.startsWith("local-quiz-") && !mergedMap.has(localItem.id)) {
+        mergedMap.set(localItem.id, localItem);
+      }
+    });
+
+    const result = Array.from(mergedMap.values()).sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    );
+    saveLocalQuizQuestions(result);
+    return result;
+  } catch (error) {
+    console.warn("Quiz questions load skipped:", error);
+    return loadLocalQuizQuestions();
+  }
+}
+
+export async function saveCustomQuizQuestionToFirestore(
+  question: CustomQuizQuestionRecord,
+): Promise<{ record: CustomQuizQuestionRecord; syncedToCloud: boolean }> {
+  const safeId = sanitizeFirestoreId(
+    question.id || `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  );
+  const currentUid = auth.currentUser?.uid;
+  const isAdminUser = Boolean(
+    auth.currentUser && isGoogleAdminEmail(auth.currentUser.email),
+  );
+
+  const normalizedOptions: [string, string, string, string] = [
+    boundStr(question.options[0], 240, "Variant A"),
+    boundStr(question.options[1], 240, "Variant B"),
+    boundStr(question.options[2], 240, "Variant C"),
+    boundStr(question.options[3], 240, "Variant D"),
+  ];
+  const nowIso = new Date().toISOString();
+
+  const localRecord: CustomQuizQuestionRecord = {
+    ...question,
+    id: currentUid ? safeId : question.id || `local-quiz-${Date.now()}`,
+    courseId: boundStr(question.courseId, 64, "general"),
+    prompt: boundStr(question.prompt, 500),
+    options: normalizedOptions,
+    correctIndex: Math.max(0, Math.min(3, Math.round(question.correctIndex))),
+    explanation: boundStr(question.explanation ?? "", 500),
+    difficulty:
+      question.difficulty === "easy" || question.difficulty === "hard"
+        ? question.difficulty
+        : "medium",
+    active: Boolean(question.active),
+    authorUid: currentUid || question.authorUid || "local-staff",
+    authorName: boundStr(question.authorName, 100, "Ustoz"),
+    authorRole: isAdminUser ? "admin" : question.authorRole || "instructor",
+    createdAt: question.createdAt || nowIso,
+    updatedAt: nowIso,
+  };
+
+  upsertLocalQuizQuestion(localRecord);
+
+  if (!currentUid) {
+    return { record: localRecord, syncedToCloud: false };
+  }
+
+  const ref = doc(db, "quizQuestions", safeId);
+  const path = `quizQuestions/${safeId}`;
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        courseId: localRecord.courseId,
+        prompt: localRecord.prompt,
+        options: localRecord.options,
+        correctIndex: localRecord.correctIndex,
+        explanation: localRecord.explanation,
+        difficulty: localRecord.difficulty,
+        active: localRecord.active,
+        authorName: localRecord.authorName,
+        authorRole: isAdminUser ? "admin" : "instructor",
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id: safeId,
+        courseId: localRecord.courseId,
+        prompt: localRecord.prompt,
+        options: localRecord.options,
+        correctIndex: localRecord.correctIndex,
+        explanation: localRecord.explanation,
+        difficulty: localRecord.difficulty,
+        active: localRecord.active,
+        authorUid: currentUid,
+        authorName: localRecord.authorName,
+        authorRole: isAdminUser ? "admin" : "instructor",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return { record: localRecord, syncedToCloud: true };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteCustomQuizQuestionFromFirestore(
+  questionId: string,
+): Promise<{ syncedToCloud: boolean }> {
+  deleteLocalQuizQuestion(questionId);
+  if (!auth.currentUser || questionId.startsWith("local-quiz-")) {
+    return { syncedToCloud: false };
+  }
+  const safeId = sanitizeFirestoreId(questionId);
+  try {
+    await deleteDoc(doc(db, "quizQuestions", safeId));
+    return { syncedToCloud: true };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `quizQuestions/${safeId}`);
+  }
+}
+
+// ==========================================
+// #14 WINTER 3D GAME WALLET & COUPONS (FIRESTORE)
+// ==========================================
+
+function sanitizeRedeemedCoupons(
+  coupons: RedeemedGameCoupon[],
+): RedeemedGameCoupon[] {
+  return (Array.isArray(coupons) ? coupons : [])
+    .slice(0, 40)
+    .map((c) => ({
+      id: boundStr(c.id || `wg-${c.code}`, 80, "wg"),
+      code: normalizePromoCode(c.code || ""),
+      discountPercent: Math.max(3, Math.min(95, Math.round(Number(c.discountPercent || 3)))),
+      costCoins: Math.max(0, Math.min(100000, Math.round(Number(c.costCoins || 0)))),
+      createdAt: boundStr(c.createdAt || new Date().toISOString(), 40),
+      expiresAt: boundStr(c.expiresAt || "", 20),
+      ...(c.usedAt ? { usedAt: boundStr(c.usedAt, 40) } : {}),
+      ...(c.usedOrderId ? { usedOrderId: boundStr(c.usedOrderId, 128) } : {}),
+    }))
+    .filter((c) => c.code.length >= 2);
+}
+
+export async function syncWinterGameWalletToFirestore(
+  wallet: WinterGameWallet,
+): Promise<boolean> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return false;
+  const safeUid = sanitizeFirestoreId(uid);
+  const path = `users/${safeUid}/game/winter`;
+  const ref = doc(db, "users", safeUid, "game", "winter");
+
+  const mutableFields = {
+    coins: Math.max(0, Math.min(500000, Math.round(wallet.coins || 0))),
+    totalCoinsEarned: Math.max(
+      0,
+      Math.min(5000000, Math.round(wallet.totalCoinsEarned || 0)),
+    ),
+    bestScore: Math.max(0, Math.min(10000000, Math.round(wallet.bestScore || 0))),
+    bestRunCoins: Math.max(0, Math.min(50000, Math.round(wallet.bestRunCoins || 0))),
+    totalRuns: Math.max(0, Math.min(100000, Math.round(wallet.totalRuns || 0))),
+    totalDeliveries: Math.max(
+      0,
+      Math.min(1000000, Math.round(wallet.totalDeliveries || 0)),
+    ),
+    dailyRunsDate: boundStr(wallet.dailyRunsDate || "", 20),
+    dailyRunsUsed: Math.max(0, Math.min(100, Math.round(wallet.dailyRunsUsed || 0))),
+    dailyBonusRunsEarned: Math.max(
+      0,
+      Math.min(50, Math.round(wallet.dailyBonusRunsEarned || 0)),
+    ),
+    snowmanBonusDate: boundStr(wallet.snowmanBonusDate || "", 20),
+    shareBonusDate: boundStr(wallet.shareBonusDate || "", 20),
+    firstRunBonusClaimed: Boolean(wallet.firstRunBonusClaimed),
+    soundEnabled: Boolean(wallet.soundEnabled),
+    redeemedCoupons: sanitizeRedeemedCoupons(wallet.redeemedCoupons),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, mutableFields);
+    } else {
+      await setDoc(ref, {
+        ownerUid: safeUid,
+        ...mutableFields,
+        createdAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function loadWinterGameWalletFromFirestore(
+  uid: string,
+): Promise<WinterGameWallet> {
+  const safeUid = sanitizeFirestoreId(uid);
+  try {
+    const snap = await getDoc(doc(db, "users", safeUid, "game", "winter"));
+    let remote: WinterGameWallet | null = null;
+    if (snap.exists()) {
+      const data = snap.data();
+      remote = {
+        ownerKey: safeUid,
+        coins: Number(data.coins || 0),
+        totalCoinsEarned: Number(data.totalCoinsEarned || 0),
+        bestScore: Number(data.bestScore || 0),
+        bestRunCoins: Number(data.bestRunCoins || 0),
+        totalRuns: Number(data.totalRuns || 0),
+        totalDeliveries: Number(data.totalDeliveries || 0),
+        dailyRunsDate: String(data.dailyRunsDate || ""),
+        dailyRunsUsed: Number(data.dailyRunsUsed || 0),
+        dailyBonusRunsEarned: Number(data.dailyBonusRunsEarned || 0),
+        snowmanBonusDate: String(data.snowmanBonusDate || ""),
+        shareBonusDate: String(data.shareBonusDate || ""),
+        firstRunBonusClaimed: Boolean(data.firstRunBonusClaimed),
+        soundEnabled: data.soundEnabled !== false,
+        redeemedCoupons: Array.isArray(data.redeemedCoupons)
+          ? (data.redeemedCoupons as RedeemedGameCoupon[])
+          : [],
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    }
+
+    const { wallet, needsCloudPush } = hydrateWinterGameWalletFromCloud(
+      safeUid,
+      remote,
+    );
+    if (needsCloudPush && auth.currentUser?.uid === uid) {
+      await syncWinterGameWalletToFirestore(wallet).catch(() => {});
+    }
+    return wallet;
+  } catch (error) {
+    console.warn("Winter game wallet sync skipped:", error);
+    return loadWinterGameWallet();
+  }
+}
+
+export async function syncWinterGameLeaderboardToFirestore(
+  wallet: WinterGameWallet,
+): Promise<WinterGameLeaderboardEntry | null> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || wallet.bestScore <= 0) return null;
+  const safeUid = sanitizeFirestoreId(fbUser.uid);
+  const localUser = loadPortalUser();
+  const displayName = boundStr(
+    localUser?.name ||
+      fbUser.displayName ||
+      fbUser.email?.split("@")[0] ||
+      "Öquvçi",
+    80,
+    "Öquvçi",
+  );
+  const safeName = displayName.length >= 2 ? displayName : "Öquvçi";
+  const avatarTheme = boundStr(localUser?.avatarTheme || "ocean", 32, "ocean");
+  const bestScore = Math.max(0, Math.min(10000000, Math.round(wallet.bestScore)));
+  const totalDeliveries = Math.max(
+    0,
+    Math.min(1000000, Math.round(wallet.totalDeliveries)),
+  );
+  const totalRuns = Math.max(0, Math.min(100000, Math.round(wallet.totalRuns)));
+
+  const localEntry: WinterGameLeaderboardEntry = {
+    uid: safeUid,
+    displayName: safeName,
+    avatarTheme,
+    bestScore,
+    totalDeliveries,
+    totalRuns,
+    updatedAt: new Date().toISOString(),
+  };
+  upsertLocalWinterLeaderboardEntry(localEntry);
+
+  const ref = doc(db, "winterGameLeaderboard", safeUid);
+  const path = `winterGameLeaderboard/${safeUid}`;
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      const prevScore = Number(existing.data()?.bestScore || 0);
+      await updateDoc(ref, {
+        displayName: safeName,
+        avatarTheme,
+        bestScore: Math.max(prevScore, bestScore),
+        totalDeliveries: Math.max(
+          Number(existing.data()?.totalDeliveries || 0),
+          totalDeliveries,
+        ),
+        totalRuns: Math.max(Number(existing.data()?.totalRuns || 0), totalRuns),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        uid: safeUid,
+        displayName: safeName,
+        avatarTheme,
+        bestScore,
+        totalDeliveries,
+        totalRuns,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return localEntry;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function loadWinterGameLeaderboardFromFirestore(
+  maxRows = 10,
+): Promise<WinterGameLeaderboardEntry[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "winterGameLeaderboard"),
+        where("bestScore", ">=", 0),
+        orderBy("bestScore", "desc"),
+        limit(Math.max(1, Math.min(20, maxRows))),
+      ),
+    );
+    const remote: WinterGameLeaderboardEntry[] = snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        uid: String(data.uid || d.id),
+        displayName: String(data.displayName || "Öquvçi"),
+        avatarTheme: String(data.avatarTheme || "ocean"),
+        bestScore: Number(data.bestScore || 0),
+        totalDeliveries: Number(data.totalDeliveries || 0),
+        totalRuns: Number(data.totalRuns || 0),
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    });
+    if (remote.length > 0) {
+      return saveLocalWinterLeaderboard(remote);
+    }
+    return loadLocalWinterLeaderboard();
+  } catch (error) {
+    console.warn("Winter game leaderboard load skipped:", error);
+    return loadLocalWinterLeaderboard();
+  }
+}
+
 
 

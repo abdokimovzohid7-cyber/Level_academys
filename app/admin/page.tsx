@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  BrainCircuit,
   Building2,
   Check,
   CheckCircle2,
@@ -117,6 +118,7 @@ import {
 } from "@/lib/firebase-client";
 import {
   confirmPaymentOrderInFirestore,
+  createAdminConfirmedPaymentOrderInFirestore,
   deleteBroadcastAnnouncementFromFirestore,
   deleteCorporateRequestFromFirestore,
   deleteCourseBundleFromFirestore,
@@ -141,6 +143,7 @@ import {
   syncGiftVoucherCreateToFirestore,
   syncPaymentConfigToFirestore,
   syncPromoCodesFromFirestore,
+  syncPublicCatalogFromFirestore,
   updateCorporateRequestInFirestore,
   upsertFirebaseUserProfile,
 } from "@/lib/firebase-sync";
@@ -283,7 +286,7 @@ function AdminPanelContent() {
         tabParam,
       )
       ? tabParam
-      : "overview",
+      : "courses",
   );
 
   const [lessons, setLessons] = useState<PortalLesson[]>([]);
@@ -325,11 +328,22 @@ function AdminPanelContent() {
   >(null);
 
   // Teacher account management
-  const [teachers, setTeachers] = useState<Array<{ id: string; login: string; displayName: string; active: boolean; createdAt?: string | null }>>([]);
+  const [teachers, setTeachers] = useState<
+    Array<{
+      id: string;
+      login: string;
+      displayName: string;
+      active: boolean;
+      createdAt?: string | null;
+    }>
+  >([]);
   const [teacherName, setTeacherName] = useState("");
   const [teacherLogin, setTeacherLogin] = useState("");
   const [teacherPassword, setTeacherPassword] = useState("");
-  const [teacherFeedback, setTeacherFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [teacherFeedback, setTeacherFeedback] = useState<{
+    type: "error" | "success";
+    text: string;
+  } | null>(null);
   const [teachersLoading, setTeachersLoading] = useState(false);
   const [adminSessionReady, setAdminSessionReady] = useState(false);
   const [adminSessionValid, setAdminSessionValid] = useState(false);
@@ -593,67 +607,136 @@ function AdminPanelContent() {
     let active = true;
     async function checkAdminSession() {
       try {
-        const response = await fetch("/api/auth/admin?session=1", { credentials: "same-origin", cache: "no-store" });
-        const data = await response.json() as { authenticated?: boolean; role?: string };
+        const response = await fetch("/api/auth/admin?session=1", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const data = (await response.json()) as {
+          authenticated?: boolean;
+          role?: string;
+        };
         if (active) {
-          setAdminSessionValid(Boolean(response.ok && data.authenticated && data.role === "admin"));
+          setAdminSessionValid(
+            Boolean(response.ok && data.authenticated && data.role === "admin"),
+          );
           setAdminSessionReady(true);
         }
       } catch {
-        if (active) { setAdminSessionValid(false); setAdminSessionReady(true); }
+        if (active) {
+          setAdminSessionValid(false);
+          setAdminSessionReady(true);
+        }
       }
     }
     checkAdminSession();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const loadTeachers = async () => {
+  const loadTeachers = useCallback(async () => {
     setTeachersLoading(true);
     try {
-      const response = await fetch("/api/admin/teachers", { credentials: "same-origin", cache: "no-store" });
-      const data = await response.json() as { teachers?: typeof teachers; error?: string };
-      if (!response.ok) throw new Error(data.error || "Ustozlar ro‘yxatini olib bo‘lmadi.");
+      const response = await fetch("/api/admin/teachers", {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-Requested-With": "fetch" },
+      });
+      const data = (await response.json()) as {
+        teachers?: Array<{
+          id: string;
+          login: string;
+          displayName: string;
+          active: boolean;
+          createdAt?: string | null;
+        }>;
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(data.error || "Ustozlar röyxatini olib bölmadi.");
+      }
       setTeachers(data.teachers ?? []);
     } catch (error) {
-      setTeacherFeedback({ type: "error", text: error instanceof Error ? error.message : "Ustozlar ro‘yxatini olib bo‘lmadi." });
-    } finally { setTeachersLoading(false); }
-  };
+      setTeacherFeedback({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Ustozlar röyxatini olib bölmadi.",
+      });
+    } finally {
+      setTeachersLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (adminSessionValid) loadTeachers();
-  }, [adminSessionValid]);
+  }, [adminSessionValid, loadTeachers]);
 
   const createTeacher = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setTeacherFeedback(null);
     try {
       const response = await fetch("/api/admin/teachers", {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: teacherName, login: teacherLogin, password: teacherPassword }),
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "fetch",
+        },
+        body: JSON.stringify({
+          displayName: teacherName,
+          login: teacherLogin,
+          password: teacherPassword,
+        }),
       });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error || "Ustoz hisobini yaratib bo‘lmadi.");
-      setTeacherName(""); setTeacherLogin(""); setTeacherPassword("");
-      setTeacherFeedback({ type: "success", text: "Ustoz hisobi yaratildi. Login va vaqtinchalik parolni xavfsiz yetkazing." });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error || "Ustoz hisobini yaratib bölmadi.");
+      }
+      setTeacherName("");
+      setTeacherLogin("");
+      setTeacherPassword("");
+      setTeacherFeedback({
+        type: "success",
+        text: "Ustoz hisobi yaratildi. Login va vaqtinçalik parolni xavfsiz yetkazing.",
+      });
       await loadTeachers();
     } catch (error) {
-      setTeacherFeedback({ type: "error", text: error instanceof Error ? error.message : "Ustoz hisobini yaratib bo‘lmadi." });
+      setTeacherFeedback({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Ustoz hisobini yaratib bölmadi.",
+      });
     }
   };
 
   const toggleTeacher = async (login: string, active: boolean) => {
     try {
       const response = await fetch("/api/admin/teachers", {
-        method: "PATCH", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "fetch",
+        },
         body: JSON.stringify({ login, active }),
       });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error || "Ustoz holatini o‘zgartirib bo‘lmadi.");
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error || "Ustoz holatini özgartirib bölmadi.");
+      }
       await loadTeachers();
     } catch (error) {
-      setTeacherFeedback({ type: "error", text: error instanceof Error ? error.message : "Ustoz holatini o‘zgartirib bo‘lmadi." });
+      setTeacherFeedback({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Ustoz holatini özgartirib bölmadi.",
+      });
     }
   };
 
@@ -817,10 +900,20 @@ function AdminPanelContent() {
       )
       .slice(0, 5);
 
+    const winterGameOrders = promoOrders.filter((p) =>
+      /^NY\d+-/i.test(p.promoCode || ""),
+    );
+    const winterGameRevenue = winterGameOrders.reduce(
+      (sum, p) => sum + (p.amountValue || 0),
+      0,
+    );
+
     return {
       activePromoCount: promoCodes.filter((p) => p.active).length,
       promoOrdersCount: promoOrders.length,
       promoSavings,
+      winterGameOrdersCount: winterGameOrders.length,
+      winterGameRevenue,
       referralOrdersCount: referralOrders.length,
       totalReferralBonuses,
       totalReferralUses,
@@ -1049,15 +1142,20 @@ function AdminPanelContent() {
 
     saveCourses(nextCourses);
     setLessons(loadPortalLessons());
-    if (auth.currentUser && isGoogleAdminEmail(auth.currentUser.email)) {
+    const cloudConnected = Boolean(
+      auth.currentUser && isGoogleAdminEmail(auth.currentUser.email),
+    );
+    if (cloudConnected) {
       syncCourseToFirestore(builtCourse).catch(() => {});
     }
     setCourseDraft(null);
     setCourseFeedback({
       type: "success",
-      text: existingCourse
-        ? `“${builtCourse.title}” kursi yangilandi va asosiy sahifada darhol aks etdi.`
-        : `“${builtCourse.title}” yangi kursi qöşildi va asosiy sahifaga çiqarildi.`,
+      text: `${
+        existingCourse
+          ? `“${builtCourse.title}” kursi yangilandi va asosiy sahifada darhol aks etdi.`
+          : `“${builtCourse.title}” yangi kursi qöşildi va asosiy sahifaga çiqarildi.`
+      }${cloudConnected ? " (Markaziy bazaga saqlandi)" : " (Barça qurilmalarda saqlanişi uçun Google Admin hisobini ulang)"}`,
     });
   };
 
@@ -1111,12 +1209,19 @@ function AdminPanelContent() {
       c.id === course.id ? updated : c,
     );
     saveCourses(nextCourses);
-    if (auth.currentUser && isGoogleAdminEmail(auth.currentUser.email)) {
+    const cloudConnected = Boolean(
+      auth.currentUser && isGoogleAdminEmail(auth.currentUser.email),
+    );
+    if (cloudConnected) {
       syncCourseToFirestore(updated).catch(() => {});
     }
     setPaymentFeedback({
       type: "success",
-      text: `“${course.title}” narxi ${nextPrice} ga yangilandi.`,
+      text: `“${course.title}” narxi ${nextPrice} ga yangilandi.${
+        cloudConnected
+          ? " Markaziy bazaga saqlandi."
+          : " Eslatma: barça qurilmalarda saqlanişi uçun yuqorida Google Admin hisobini ulang."
+      }`,
     });
   };
 
@@ -1149,11 +1254,22 @@ function AdminPanelContent() {
         return;
       }
       await upsertFirebaseUserProfile(fbUser);
-      const summary = await syncAllCatalogToFirestore();
+      // CRITICAL: Pull existing cloud catalog FIRST so we never overwrite saved cloud prices/courses on a fresh device
+      const catalogInfo = await syncPublicCatalogFromFirestore();
+      await loadCourseBundlesFromFirestore(true).catch(() => {});
+      let summaryText = "";
+      if (catalogInfo.remoteCoursesCount === 0) {
+        const seeded = await syncAllCatalogToFirestore();
+        summaryText = `Baza birinçi marta töldirildi: ${seeded.coursesCount} ta kurs va ${seeded.lessonsCount} ta dars saqlandi.`;
+      } else {
+        summaryText = `Markaziy bazadan ${catalogInfo.remoteCoursesCount} ta kurs, narxlar, hisoblar va buyurtmalar muvaffaqiyatli yuklandi.`;
+      }
       await refreshCloudAdminData();
+      setLessons(loadPortalLessons());
+      setPaymentSettings(loadPaymentSettings());
       setCloudFeedback({
         type: "success",
-        text: `Google Admin (${fbUser.email}) ulandi. Bulut bazasi tekshirildi: ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars mavjud. Mavjud bulut yozuvlari ustidan yozilmadi.`
+        text: `Google Admin (${fbUser.email}) ulandi! ${summaryText}`,
       });
     } catch {
       setCloudFeedback({
@@ -1173,7 +1289,7 @@ function AdminPanelContent() {
       await refreshCloudAdminData();
       setCloudFeedback({
         type: "success",
-        text: `Bulut bazasi tekshirildi: ${summary.coursesCount} ta kurs va ${summary.lessonsCount} ta dars. Mavjud ma’lumotlar saqlab qolindi.`
+        text: `Markaziy baza yangilandi: ${summary.coursesCount} ta kurs, ${summary.lessonsCount} ta dars va buyurtmalar sinxronlaşdi.`,
       });
     } catch (err) {
       setCloudFeedback({
@@ -1237,6 +1353,15 @@ function AdminPanelContent() {
         note: "Admin paneli orqali 1 martalik umrbod kiriş faollaştirildi",
       });
       setPayments(nextPayments);
+      if (
+        nextPayments[0] &&
+        auth.currentUser &&
+        isGoogleAdminEmail(auth.currentUser.email)
+      ) {
+        createAdminConfirmedPaymentOrderInFirestore(nextPayments[0]).catch(
+          () => {},
+        );
+      }
     }
   };
 
@@ -1276,15 +1401,23 @@ function AdminPanelContent() {
       );
       setAccounts(nextAccounts);
     }
-    if (auth.currentUser && isGoogleAdminEmail(auth.currentUser.email)) {
+    const cloudConnected = Boolean(
+      auth.currentUser && isGoogleAdminEmail(auth.currentUser.email),
+    );
+    if (cloudConnected) {
       grantCourseAccessInFirestore(student.id, course.id, true).catch(() => {});
+      if (nextPayments[0]) {
+        createAdminConfirmedPaymentOrderInFirestore(nextPayments[0]).catch(
+          () => {},
+        );
+      }
     }
     setManualNote("");
     setPaymentFeedback({
       type: "success",
       text: `${student.name} uçun “${course.title}” tölovi qayd etildi va umrbod kiriş oçildi.${
         course.id === "computer" ? " (Office dasturlari kursi ham bepul qöşildi)" : ""
-      }`,
+      }${cloudConnected ? " Markaziy bazaga saqlandi." : ""}`,
     });
   };
 
@@ -1299,10 +1432,10 @@ function AdminPanelContent() {
       });
       return;
     }
-    if (!Number.isFinite(pct) || pct < 5 || pct > 95) {
+    if (!Number.isFinite(pct) || pct < 3 || pct > 95) {
       setPromoFeedback({
         type: "error",
-        text: "Çegirma foizi 5% dan 95% gaça bölişi kerak.",
+        text: "Çegirma foizi 3% dan 95% gaça bölişi kerak.",
       });
       return;
     }
@@ -1458,6 +1591,66 @@ function AdminPanelContent() {
     ]);
     downloadCsvFile(
       `level-referrals-${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows,
+    );
+  };
+
+  const handleExportPromoCodesCsv = () => {
+    const headers = [
+      "Promokod",
+      "Çegirma (%)",
+      "Kurs qamrovi",
+      "Manba",
+      "Holati",
+      "Bir martalik",
+      "Amal qiliş muddati",
+      "İşlatilgan sana",
+      "Tavsif",
+    ];
+    const rows = promoCodes.map((p) => [
+      p.code,
+      p.discountPercent,
+      p.courseId === "all" ? "Barça kurslar" : p.courseId,
+      p.source === "winter_game" ? "Yangi Yil 3D öyini" : "Admin",
+      p.usedAt ? "İşlatilgan" : p.active ? "Faol" : "Faol emas",
+      p.singleUse ? "Ha" : "Yöq",
+      p.expiresAt || "Muddatsiz",
+      p.usedAt ? formatDateShort(p.usedAt) : "",
+      p.description || "",
+    ]);
+    downloadCsvFile(
+      `level-promocodes-${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows,
+    );
+  };
+
+  const handleExportPromoCodesCsv = () => {
+    const headers = [
+      "Promokod",
+      "Çegirma (%)",
+      "Kurs qamrovi",
+      "Manba",
+      "Holati",
+      "Bir martalik",
+      "Amal qiliş muddati",
+      "İşlatilgan sana",
+      "Tavsif",
+    ];
+    const rows = promoCodes.map((p) => [
+      p.code,
+      p.discountPercent,
+      p.courseId === "all" ? "Barça kurslar" : p.courseId,
+      p.source === "winter_game" ? "Yangi Yil 3D öyini" : "Admin",
+      p.usedAt ? "İşlatilgan" : p.active ? "Faol" : "Faol emas",
+      p.singleUse ? "Ha" : "Yöq",
+      p.expiresAt || "Muddatsiz",
+      p.usedAt ? formatDateShort(p.usedAt) : "",
+      p.description || "",
+    ]);
+    downloadCsvFile(
+      `level-promocodes-${new Date().toISOString().slice(0, 10)}.csv`,
       headers,
       rows,
     );
@@ -1708,7 +1901,7 @@ function AdminPanelContent() {
       </header>
 
       <div className="portal-container section-wrap admin-container">
-        {!hydrated ? (
+        {!hydrated || (user?.role === "instructor" && !adminSessionReady) ? (
           <div className="portal-loading">Admin paneli yuklanmoqda...</div>
         ) : !user || user.role !== "instructor" || (!adminSessionValid && !isGoogleAdminEmail(auth.currentUser?.email)) ? (
           <section className="portal-auth-layout" aria-label="Admin paneliga kiriş">
@@ -1812,8 +2005,8 @@ function AdminPanelContent() {
                   </strong>
                   <small>
                     {cloudAdminEmail
-                      ? "Kurslar, narxlar, öquvçi ruxsatlari va tölov çeklari barcha qurilmalarda sinxronlaşadi."
-                      : "Barcha qurilmalarda yagona baza işlaşi uçun Admin Google hisobingiz bilan ulaning."}
+                      ? "Kurslar, narxlar, öquvçi ruxsatlari va tölov çeklari barça qurilmalarda sinxronlaşadi."
+                      : "Barça qurilmalarda yagona baza işlaşi uçun Admin Google hisobingiz bilan ulaning."}
                   </small>
                 </div>
               </div>
@@ -1868,7 +2061,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("overview")}
               >
                 <LayoutDashboard size={17} />
-                <span>Bosh sahifa</span>
+                <span>Umumiy</span>
               </button>
               <button
                 type="button"
@@ -1889,7 +2082,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("accounts")}
               >
                 <Users size={17} />
-                <span>O‘quvchilar</span>
+                <span>Öquvçilar</span>
                 <em className="admin-nav-count">{mergedAccounts.length}</em>
               </button>
               <button
@@ -1922,7 +2115,7 @@ function AdminPanelContent() {
                 onClick={() => setActiveTab("tools")}
               >
                 <Settings size={17} />
-                <span>Boshqaruv</span>
+                <span>Natijalar & Qulayliklar</span>
               </button>
             </nav>
 
@@ -1958,7 +2151,7 @@ function AdminPanelContent() {
                       <Wallet size={20} />
                     </div>
                     <div>
-                      <span>Tasdiqlangan tushum</span>
+                      <span>Tasdiqlangan tuşum</span>
                       <strong>{formatSom(confirmedPaymentsTotal)}</strong>
                       <small>{totalUnlockedSeats} ta umrbod kiriş faol</small>
                     </div>
@@ -1977,28 +2170,13 @@ function AdminPanelContent() {
                   </div>
                 </div>
 
-                <div className="admin-quick-actions">
-                  <strong>Tezkor amallar</strong>
-                  <div>
-                    <button type="button" onClick={() => setActiveTab("courses")}>
-                      <BookOpen size={15} /> Kurslarni boshqarish
-                    </button>
-                    <button type="button" onClick={() => setActiveTab("accounts")}>
-                      <Users size={15} /> O‘quvchilarni ko‘rish
-                    </button>
-                    <button type="button" onClick={() => setActiveTab("payments")}>
-                      <CreditCard size={15} /> To‘lovlarni tekshirish
-                    </button>
-                  </div>
-                </div>
-
                 {/* Live Analytics & Charts Dashboard */}
                 <div className="admin-analytics-section">
                   <div className="admin-card-panel">
                     <div className="admin-panel-head">
                       <div>
                         <span className="section-kicker">
-                          <TrendingUp size={13} /> TUSHUM DINAMIKASI
+                          <TrendingUp size={13} /> TUŞUM DINAMIKASI VA TEZKOR EKSPORT
                         </span>
                         <h2>Tasdiqlangan tölovlar grafigi</h2>
                       </div>
@@ -2042,6 +2220,42 @@ function AdminPanelContent() {
                       </div>
                     </div>
 
+                    <div className="admin-quick-export-bar">
+                      <span className="admin-quick-export-label">
+                        <Download size={14} /> 1 bosișda Excel / CSV eksport:
+                      </span>
+                      <div className="admin-quick-export-btns">
+                        <button
+                          type="button"
+                          className="header-login admin-export-mini-btn"
+                          onClick={handleExportPaymentsCsv}
+                        >
+                          Tölovlar ({payments.length})
+                        </button>
+                        <button
+                          type="button"
+                          className="header-login admin-export-mini-btn"
+                          onClick={handleExportStudentsCsv}
+                        >
+                          Öquvçilar ({mergedAccounts.length})
+                        </button>
+                        <button
+                          type="button"
+                          className="header-login admin-export-mini-btn"
+                          onClick={handleExportPromoCodesCsv}
+                        >
+                          Promokodlar ({promoCodes.length})
+                        </button>
+                        <button
+                          type="button"
+                          className="header-login admin-export-mini-btn"
+                          onClick={handleExportReferralsCsv}
+                        >
+                          Referallar ({referrals.length})
+                        </button>
+                      </div>
+                    </div>
+
                     {revenueAnalytics.periodOrders === 0 ? (
                       <div className="course-no-uploads-note">
                         <BarChart3 size={16} />
@@ -2057,7 +2271,7 @@ function AdminPanelContent() {
                           className="admin-revenue-svg"
                           viewBox={`0 0 ${Math.max(420, revenueAnalytics.series.length * 36)} 190`}
                           role="img"
-                          aria-label={`Oxirgi ${analyticsRange} kunlik tushum grafigi`}
+                          aria-label={`Oxirgi ${analyticsRange} kunlik tuşum grafigi`}
                         >
                           <defs>
                             <linearGradient
@@ -2156,7 +2370,7 @@ function AdminPanelContent() {
                           <span className="section-kicker">
                             <BarChart3 size={13} /> KURSLAR KESIMI
                           </span>
-                          <h2>Kurslar böyiça tushum va öquvçilar</h2>
+                          <h2>Kurslar böyiça tuşum va öquvçilar</h2>
                         </div>
                       </div>
                       <div className="admin-bar-list">
@@ -2227,6 +2441,13 @@ function AdminPanelContent() {
                             {formatSom(promoReferralAnalytics.totalReferralBonuses)}
                           </strong>
                         </div>
+                        <div className="admin-mini-stat">
+                          <span>3D Öyin kupon sotuvlari</span>
+                          <strong>
+                            {promoReferralAnalytics.winterGameOrdersCount} ta ·{" "}
+                            {formatSom(promoReferralAnalytics.winterGameRevenue)}
+                          </strong>
+                        </div>
                       </div>
 
                       {promoReferralAnalytics.topReferrers.length === 0 ? (
@@ -2234,7 +2455,7 @@ function AdminPanelContent() {
                           <Tag size={15} />
                           <span>
                             Hali referal kodi orqali tasdiqlangan haridlar
-                            bölgani yöq. Öquvçilar öz havolasini ulashganda
+                            bölgani yöq. Öquvçilar öz havolasini ulaşganda
                             top-reyting şu yerda körinadi.
                           </span>
                         </div>
@@ -2294,7 +2515,7 @@ function AdminPanelContent() {
                             <div className="admin-bar-meta">
                               <strong>{row.title}</strong>
                               <span>
-                                {row.attemptsCount} urinish · Örtaça{" "}
+                                {row.attemptsCount} uriniş · Örtaça{" "}
                                 {row.avgPercent}% · Ötiş {row.passRate}%
                               </span>
                             </div>
@@ -2360,6 +2581,13 @@ function AdminPanelContent() {
                       <div>
                         <strong>Ustoz paneliga ötiş</strong>
                         <small>Videodars va 20 ta test yuklaş</small>
+                      </div>
+                    </Link>
+                    <Link href="/quiz?mode=manage" className="admin-quick-btn">
+                      <BrainCircuit size={18} />
+                      <div>
+                        <strong>Interactive Quiz savollari</strong>
+                        <small>Yangi savol qöşiş va tahrirlaş</small>
                       </div>
                     </Link>
                   </div>
@@ -3105,7 +3333,7 @@ function AdminPanelContent() {
                                 }
                               }}
                             >
-                              {b.active ? "FAOL" : "YASHIRIN"}
+                              {b.active ? "FAOL" : "YAŞIRIN"}
                             </button>
                             <button
                               type="button"
@@ -3378,48 +3606,108 @@ function AdminPanelContent() {
               </div>
             )}
 
-            {/* TEACHER ACCOUNTS */}
+            {/* TAB 3B: TEACHER ACCOUNTS */}
             {activeTab === "teachers" && (
               <div className="admin-section-stack">
+                {!adminSessionValid && (
+                  <div className="studio-feedback is-error">
+                    Ustoz hisoblarini boşqariş uçun maxsus Admin login va
+                    paroli bilan{" "}
+                    <Link href="/login" style={{ textDecoration: "underline" }}>
+                      kiriş sahifasidan
+                    </Link>{" "}
+                    kiring.
+                  </div>
+                )}
                 <div className="admin-card-panel">
                   <div className="admin-panel-head">
                     <div>
-                      <span className="section-kicker">JAMOA BOSHQARUVI</span>
-                      <h2>Yangi ustoz hisobini yaratish</h2>
-                      <p>Ustoz umumiy kirish sahifasidan o‘z login va paroli bilan kiradi.</p>
+                      <span className="section-kicker">JAMOA BOŞQARUVI</span>
+                      <h2>Yangi ustoz hisobini yaratiş</h2>
+                      <p>
+                        Ustoz umumiy kiriş sahifasidan öz login va paroli
+                        bilan kiradi.
+                      </p>
                     </div>
-                    <button type="button" className="admin-compact-save" onClick={loadTeachers} disabled={teachersLoading}>
-                      <RefreshCw size={15} /> Yangilash
+                    <button
+                      type="button"
+                      className="admin-compact-save"
+                      onClick={loadTeachers}
+                      disabled={teachersLoading}
+                    >
+                      <RefreshCw size={15} /> Yangilaş
                     </button>
                   </div>
                   <form className="admin-form-grid" onSubmit={createTeacher}>
                     <label className="enroll-field">
                       <span>Ustozning ism-familiyasi</span>
-                      <input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Masalan: Aziz Karimov" minLength={2} maxLength={80} required />
+                      <input
+                        value={teacherName}
+                        onChange={(e) => setTeacherName(e.target.value)}
+                        placeholder="Masalan: Aziz Karimov"
+                        minLength={2}
+                        maxLength={80}
+                        required
+                      />
                     </label>
                     <label className="enroll-field">
                       <span>Login</span>
-                      <input value={teacherLogin} onChange={(e) => setTeacherLogin(e.target.value)} placeholder="aziz.karimov" minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]+" required />
+                      <input
+                        value={teacherLogin}
+                        onChange={(e) => setTeacherLogin(e.target.value)}
+                        placeholder="aziz.karimov"
+                        minLength={3}
+                        maxLength={32}
+                        pattern="[A-Za-z0-9._-]+"
+                        required
+                      />
                     </label>
                     <label className="enroll-field">
-                      <span>Vaqtinchalik parol (kamida 10 belgi)</span>
-                      <input type="password" value={teacherPassword} onChange={(e) => setTeacherPassword(e.target.value)} placeholder="Kuchli vaqtinchalik parol" minLength={10} maxLength={128} autoComplete="new-password" required />
+                      <span>Vaqtinçalik parol (kamida 10 belgi)</span>
+                      <input
+                        type="password"
+                        value={teacherPassword}
+                        onChange={(e) => setTeacherPassword(e.target.value)}
+                        placeholder="Kuçli vaqtinçalik parol"
+                        minLength={10}
+                        maxLength={128}
+                        autoComplete="new-password"
+                        required
+                      />
                     </label>
-                    <button type="submit" className="button-primary admin-compact-save">
-                      <Plus size={16} /> Ustoz hisobini yaratish
+                    <button
+                      type="submit"
+                      className="button-primary admin-compact-save"
+                    >
+                      <Plus size={16} /> Ustoz hisobini yaratiş
                     </button>
                   </form>
                   {teacherFeedback && (
-                    <div className={`studio-feedback ${teacherFeedback.type === "error" ? "is-error" : "is-success"}`}>{teacherFeedback.text}</div>
+                    <div
+                      className={`studio-feedback ${teacherFeedback.type === "error" ? "is-error" : "is-success"}`}
+                    >
+                      {teacherFeedback.text}
+                    </div>
                   )}
                 </div>
                 <div className="admin-card-panel">
                   <div className="admin-panel-head">
-                    <div><span className="section-kicker">USTOZLAR RO‘YXATI</span><h2>Faol va vaqtincha o‘chirilgan hisoblar</h2></div>
+                    <div>
+                      <span className="section-kicker">USTOZLAR RÖYXATI</span>
+                      <h2>Faol va vaqtinça öçirilgan hisoblar</h2>
+                    </div>
                     <span className="admin-nav-count">{teachers.length} ta</span>
                   </div>
-                  {teachersLoading ? <div className="portal-loading">Ustozlar yuklanmoqda...</div> : teachers.length === 0 ? (
-                    <div className="course-no-uploads-note"><Users size={17} /><span>Hozircha ustoz hisobi yo‘q. Birinchi ustoz hisobini yuqoridagi shakl orqali yarating.</span></div>
+                  {teachersLoading ? (
+                    <div className="portal-loading">Ustozlar yuklanmoqda...</div>
+                  ) : teachers.length === 0 ? (
+                    <div className="course-no-uploads-note">
+                      <Users size={17} />
+                      <span>
+                        Hozirça ustoz hisobi yöq. Birinçi ustoz hisobini
+                        yuqoridagi şakl orqali yarating.
+                      </span>
+                    </div>
                   ) : (
                     <div className="admin-account-list">
                       {teachers.map((teacher) => (
@@ -3427,11 +3715,25 @@ function AdminPanelContent() {
                           <div className="admin-account-main">
                             <strong>{teacher.displayName}</strong>
                             <span>@{teacher.login}</span>
-                            <small>{teacher.active ? "Faol hisob" : "Kirish vaqtincha bloklangan"}</small>
+                            <small>
+                              {teacher.active
+                                ? "Faol hisob"
+                                : "Kiriş vaqtinça bloklangan"}
+                            </small>
                           </div>
-                          <button type="button" className="admin-compact-save" onClick={() => toggleTeacher(teacher.login, !teacher.active)}>
-                            {teacher.active ? <Lock size={14} /> : <Unlock size={14} />}
-                            {teacher.active ? "Bloklash" : "Faollashtirish"}
+                          <button
+                            type="button"
+                            className="admin-compact-save"
+                            onClick={() =>
+                              toggleTeacher(teacher.login, !teacher.active)
+                            }
+                          >
+                            {teacher.active ? (
+                              <Lock size={14} />
+                            ) : (
+                              <Unlock size={14} />
+                            )}
+                            {teacher.active ? "Bloklaş" : "Faollaştiriş"}
                           </button>
                         </div>
                       ))}
@@ -4445,7 +4747,7 @@ function AdminPanelContent() {
                       <FileSpreadsheet size={18} />
                       <div>
                         <strong>Tölovlar hisoboti (.csv)</strong>
-                        <small>{payments.length} ta buyurtma va tushum</small>
+                        <small>{payments.length} ta buyurtma va tuşum</small>
                       </div>
                     </button>
                     <button

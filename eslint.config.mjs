@@ -9,7 +9,7 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
 
 const eslintConfig = [
   {
-    ignores: [".next/**", "out/**", "build/**", "dist/**", "next-env.d.ts", "node_modules/**"],
+    ignores: [".next/**", ".next-dev/**", "out/**", "build/**", "dist/**", "next-env.d.ts", "node_modules/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   firebaseRulesPlugin.configs["flat/recommended"],

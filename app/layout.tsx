@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import AppErrorBoundary from "@/app/components/AppErrorBoundary";
 import FirebaseBootSync from "@/app/components/FirebaseBootSync";
+import MobileBottomNav from "@/app/components/MobileBottomNav";
 import WinterSnowfall from "@/app/components/WinterSnowfall";
 
 export const metadata: Metadata = {
@@ -31,7 +32,10 @@ export default function RootLayout({
       <body>
         <WinterSnowfall />
         <FirebaseBootSync />
-        <AppErrorBoundary>{children}</AppErrorBoundary>
+        <AppErrorBoundary>
+          {children}
+          <MobileBottomNav />
+        </AppErrorBoundary>
       </body>
     </html>
   );

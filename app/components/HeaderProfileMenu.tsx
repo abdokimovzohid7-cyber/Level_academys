@@ -24,6 +24,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Trophy,
   UserCheck,
 } from "lucide-react";
 import { dispatchOpenGlobalSearch } from "@/app/components/GlobalSearchModal";
@@ -331,7 +332,7 @@ export function NotificationBellControl() {
                     type="button"
                     className="notification-action-btn"
                     onClick={handleMarkAllRead}
-                    title="Barçasini öqilgan deb belgilash"
+                    title="Barçasini öqilgan deb belgilaş"
                   >
                     <CheckCheck size={13} /> Öqildi
                   </button>
@@ -690,6 +691,16 @@ export function HeaderProfileControl({
             >
               <BookOpen size={15} />
               <span>Mening kurslarim</span>
+              <ArrowRight size={14} className="pop-link-arrow" />
+            </Link>
+            <Link
+              href="/leaderboard"
+              className="profile-pop-link"
+              role="menuitem"
+              onClick={closeMenu}
+            >
+              <Trophy size={15} />
+              <span>Öquvçilar reytingi</span>
               <ArrowRight size={14} className="pop-link-arrow" />
             </Link>
             {user.role === "instructor" && (

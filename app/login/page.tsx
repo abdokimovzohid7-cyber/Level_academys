@@ -17,7 +17,11 @@ import {
 import AuthPromoShowcase from "@/app/components/AuthPromoShowcase";
 import { useStickyHeaderScrolled } from "@/app/components/HeaderProfileMenu";
 import { savePortalUser } from "@/lib/academy-data";
-import { isGoogleAdminEmail, signInPortalEmail, signInWithGooglePopup } from "@/lib/firebase-client";
+import {
+  isGoogleAdminEmail,
+  signInPortalEmail,
+  signInWithGooglePopup,
+} from "@/lib/firebase-client";
 import {
   syncAllCatalogToFirestore,
   syncPublicCatalogFromFirestore,
@@ -25,16 +29,32 @@ import {
 } from "@/lib/firebase-sync";
 
 function googleAuthMessage(error: unknown): string {
-  const code = error && typeof error === "object" && "code" in error
-    ? String((error as { code?: string }).code ?? "")
-    : "";
-  if (code.includes("unauthorized-domain")) return "Bu sayt domeni Firebase’da ruxsat etilmagan. Firebase Console → Authentication → Settings → Authorized domains bo‘limiga level-academy-s01m.onrender.com domenini qo‘shing.";
-  if (code.includes("operation-not-allowed")) return "Firebase’da Google orqali kirish yoqilmagan. Authentication → Sign-in method bo‘limida Google provayderini yoqing.";
-  if (code.includes("popup-blocked") || code.includes("web-storage-unsupported")) return "Google oynasi brauzer tomonidan bloklandi. Saytni Chrome’da ochib, popup oynalariga ruxsat bering.";
-  if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) return "Google kirish oynasi yopildi. Qaytadan urinib ko‘ring.";
-  if (code.includes("network-request-failed")) return "Internet aloqasi uzildi. Ulanishni tekshirib, qayta urinib ko‘ring.";
-  if (code.includes("account-exists-with-different-credential")) return "Bu email boshqa kirish usuli bilan ro‘yxatdan o‘tgan. Avval o‘sha usul orqali kiring.";
-  return "Google orqali kirish amalga oshmadi. Firebase sozlamalari va internet aloqasini tekshiring.";
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String((error as { code?: string }).code ?? "")
+      : "";
+  if (code.includes("unauthorized-domain")) {
+    return "Bu sayt domeni Firebase’da ruxsat etilmagan. Firebase Console → Authentication → Settings → Authorized domains bölimiga sayt domenini qöşing.";
+  }
+  if (code.includes("operation-not-allowed")) {
+    return "Firebase’da Google orqali kiriş yoqilmagan. Authentication → Sign-in method bölimida Google provayderini yoqing.";
+  }
+  if (code.includes("popup-blocked") || code.includes("web-storage-unsupported")) {
+    return "Google oynasi brauzer tomonidan bloklandi. Saytni Chrome’da oçib, popup oynalariga ruxsat bering.";
+  }
+  if (
+    code.includes("popup-closed-by-user") ||
+    code.includes("cancelled-popup-request")
+  ) {
+    return "Google kiriş oynasi yopildi. Qaytadan urinib köring.";
+  }
+  if (code.includes("network-request-failed")) {
+    return "Internet aloqasi uzildi. Ulanişni tekşirib, qayta urinib köring.";
+  }
+  if (code.includes("account-exists-with-different-credential")) {
+    return "Bu email boşqa kiriş usuli bilan röyxatdan ötgan. Avval öşa usul orqali kiring.";
+  }
+  return "Google orqali kiriş amalga oşmadi. Firebase sozlamalari va internet aloqasini tekşiring.";
 }
 
 function LoginContent() {
@@ -50,7 +70,6 @@ function LoginContent() {
   const [isNotFound, setIsNotFound] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isScrolled = useStickyHeaderScrolled();
-
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("level-academy-theme");
@@ -68,35 +87,123 @@ function LoginContent() {
     setTheme((current) => (current === "light" ? "dark" : "light"));
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault(); setIsNotFound(false); setErrorMsg("");
-    if (identifier.trim().length < 3) { setErrorMsg("Login yoki email manzilingizni kiriting."); return; }
-    if (!password) { setErrorMsg("Parolni kiriting."); return; }
+    e.preventDefault();
+    setIsNotFound(false);
+    setErrorMsg("");
+
+    if (identifier.trim().length < 3) {
+      setErrorMsg("Login yoki email manzilingizni kiriting.");
+      return;
+    }
+    if (!password) {
+      setErrorMsg("Parolni kiriting.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const staffResponse = await fetch("/api/auth/admin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "verify", login: identifier.trim(), password }) });
-      const staffData = await staffResponse.json() as { ok?: boolean; role?: "admin" | "instructor"; displayLogin?: string };
+      const staffResponse = await fetch("/api/auth/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          action: "verify",
+          login: identifier.trim(),
+          password,
+        }),
+      });
+      const staffData = (await staffResponse.json().catch(() => ({}))) as {
+        ok?: boolean;
+        role?: "admin" | "instructor";
+        displayLogin?: string;
+      };
+
       if (staffResponse.status === 503) {
-        setErrorMsg("Ustozlar tizimi hali serverda sozlanmagan. Admin Firebase server kalitini sozlashi kerak.");
+        setErrorMsg(
+          "Ustozlar tizimi hali serverda sozlanmagan. Admin Firebase server kalitini sozlaşi kerak.",
+        );
         setIsSubmitting(false);
         return;
       }
+
       if (staffResponse.ok && staffData.ok) {
-        savePortalUser({ name: staffData.displayLogin ?? identifier.trim(), contact: staffData.displayLogin ?? identifier.trim(), role: "instructor", avatarTheme: "cobalt" });
-        router.push(staffData.role === "instructor" ? "/portal" : "/admin"); return;
+        savePortalUser({
+          name: staffData.displayLogin ?? identifier.trim(),
+          contact: staffData.displayLogin ?? identifier.trim(),
+          role: "instructor",
+          avatarTheme: "cobalt",
+        });
+        router.push(staffData.role === "instructor" ? "/portal" : "/admin");
+        return;
       }
+
       const firebaseUser = await signInPortalEmail(identifier.trim(), password);
-      if (!firebaseUser.emailVerified) { setErrorMsg("Emailingiz hali tasdiqlanmagan. Pochtangizdagi LEVEL Academy havolasini ochib, keyin qayta kiring."); setIsSubmitting(false); return; }
-      let pendingProfile: { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string } | null = null;
+      if (!firebaseUser.emailVerified) {
+        setErrorMsg(
+          "Emailingiz hali tasdiqlanmagan. Poçtangizdagi LEVEL Academy havolasini oçib, keyin qayta kiring.",
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      let pendingProfile: {
+        email?: string;
+        name?: string;
+        contact?: string;
+        courseId?: string;
+        referredByCode?: string;
+      } | null = null;
       try {
         const raw = window.localStorage.getItem("level-academy-pending-profile");
-        if (raw) { const parsed = JSON.parse(raw) as { email?: string; name?: string; contact?: string; courseId?: string; referredByCode?: string }; if (parsed?.email?.toLowerCase() === (firebaseUser.email ?? "").toLowerCase()) pendingProfile = parsed; }
-      } catch { pendingProfile = null; }
-      const portalUser = await upsertFirebaseUserProfile(firebaseUser, pendingProfile ? { name: pendingProfile.name, contact: pendingProfile.contact, courseId: pendingProfile.courseId, referredByCode: pendingProfile.referredByCode } : undefined);
-      if (pendingProfile) window.localStorage.removeItem("level-academy-pending-profile");
-      savePortalUser(portalUser); await syncPublicCatalogFromFirestore(); router.push("/profile");
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            email?: string;
+            name?: string;
+            contact?: string;
+            courseId?: string;
+            referredByCode?: string;
+          };
+          if (
+            parsed?.email?.toLowerCase() ===
+            (firebaseUser.email ?? "").toLowerCase()
+          ) {
+            pendingProfile = parsed;
+          }
+        }
+      } catch {
+        pendingProfile = null;
+      }
+
+      const portalUser = await upsertFirebaseUserProfile(
+        firebaseUser,
+        pendingProfile
+          ? {
+              name: pendingProfile.name,
+              contact: pendingProfile.contact,
+              courseId: pendingProfile.courseId,
+              referredByCode: pendingProfile.referredByCode,
+            }
+          : undefined,
+      );
+      if (pendingProfile) {
+        window.localStorage.removeItem("level-academy-pending-profile");
+      }
+      savePortalUser(portalUser);
+      await syncPublicCatalogFromFirestore();
+      router.push("/profile");
     } catch (err) {
-      const code = err && typeof err === "object" && "code" in err ? String((err as { code?: string }).code) : "";
-      setErrorMsg(code.includes("too-many-requests") ? "Urinishlar ko‘payib ketdi. Birozdan keyin qayta urinib ko‘ring." : "Login yoki parol noto‘g‘ri. Ma’lumotlarni tekshirib qayta urinib ko‘ring.");
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code?: string }).code)
+          : "";
+      if (code.includes("user-not-found")) {
+        setIsNotFound(true);
+      }
+      setErrorMsg(
+        code.includes("too-many-requests")
+          ? "Urinişlar köpayib ketdi. Birozdan keyin qayta urinib köring."
+          : "Login yoki parol notöğri. Ma’lumotlarni tekşirib qayta urinib köring.",
+      );
       setIsSubmitting(false);
     }
   };
@@ -107,9 +214,8 @@ function LoginContent() {
     setIsSubmitting(true);
     try {
       const fbUser = await signInWithGooglePopup();
-      const portalUser = await upsertFirebaseUserProfile(fbUser);
+      await upsertFirebaseUserProfile(fbUser);
       await syncPublicCatalogFromFirestore();
-
       if (isGoogleAdminEmail(fbUser.email)) {
         try {
           await syncAllCatalogToFirestore();
@@ -131,9 +237,15 @@ function LoginContent() {
     <main className="auth-shell">
       <div className="site-background" aria-hidden="true" />
 
-      <header className={`site-header auth-header ${isScrolled ? "is-scrolled" : ""}`}>
+      <header
+        className={`site-header auth-header ${isScrolled ? "is-scrolled" : ""}`}
+      >
         <div className="auth-header-left">
-          <Link className="brand level-brand" href="/" aria-label="LEVEL Academy boş sahifasi">
+          <Link
+            className="brand level-brand"
+            href="/"
+            aria-label="LEVEL Academy boş sahifasi"
+          >
             <img
               className="level-logo-image"
               src="/images/level-academy-logo.png"
@@ -171,7 +283,7 @@ function LoginContent() {
               <span className="section-kicker">01 / HISOBGA KIRIŞ</span>
               <h1>Xuş kelibsiz</h1>
               <p>
-                Login va parolingiz bilan shaxsiy kabinetingizga kiring.
+                Login va parolingiz bilan şaxsiy kabinetingizga kiring.
               </p>
             </div>
 
@@ -179,7 +291,18 @@ function LoginContent() {
               <span>Login yoki email</span>
               <div className="auth-input-icon-wrap">
                 <Mail size={16} className="auth-field-icon" aria-hidden="true" />
-                <input type="text" value={identifier} onChange={(e) => { setIdentifier(e.target.value); setErrorMsg(""); setIsNotFound(false); }} placeholder="Login yoki email@gmail.com" autoComplete="username" required />
+                <input
+                  type="text"
+                  value={identifier}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    setErrorMsg("");
+                    setIsNotFound(false);
+                  }}
+                  placeholder="Login yoki email@gmail.com"
+                  autoComplete="username"
+                  required
+                />
               </div>
             </label>
 
@@ -271,19 +394,19 @@ function LoginContent() {
             </button>
 
             <div className="auth-switch-foot">
-                <span>Hali hisobingiz yöqmi?</span>
-                <Link
-                  href={
-                    identifier.trim()
-                      ? identifier.includes("@")
-                        ? `/register?email=${encodeURIComponent(identifier.trim())}`
-                        : `/register?contact=${encodeURIComponent(identifier.trim())}`
-                      : "/register"
-                  }
-                  className="auth-inline-arrow-link"
-                >
-                  Röyxatdan ötiş <ArrowRight size={14} />
-                </Link>
+              <span>Hali hisobingiz yöqmi?</span>
+              <Link
+                href={
+                  identifier.trim()
+                    ? identifier.includes("@")
+                      ? `/register?email=${encodeURIComponent(identifier.trim())}`
+                      : `/register?contact=${encodeURIComponent(identifier.trim())}`
+                    : "/register"
+                }
+                className="auth-inline-arrow-link"
+              >
+                Röyxatdan ötiş <ArrowRight size={14} />
+              </Link>
             </div>
           </form>
         </div>

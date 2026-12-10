@@ -736,6 +736,21 @@
           "type": "string",
           "maxLength": 20
         },
+        "singleUse": {
+          "type": "boolean"
+        },
+        "usedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "usedOrderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "source": {
+          "type": "string",
+          "enum": ["admin", "winter_game"]
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -1172,6 +1187,81 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ownerUid", "organizationName", "contactName", "contactPhone", "courseId", "courseTitle", "seatsCount", "discountPercent", "estimatedTotalSom", "status", "voucherCodes", "createdAt", "updatedAt"]
+    },
+    "CustomQuizQuestion": {
+      "title": "CustomQuizQuestion",
+      "description": "Custom interactive quiz question authored by instructors or administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "prompt": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 240 },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "correctIndex": { "type": "number", "minimum": 0, "maximum": 3 },
+        "explanation": { "type": "string", "maxLength": 500 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "active": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorRole": { "type": "string", "enum": ["instructor", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseId", "prompt", "options", "correctIndex", "explanation", "difficulty", "active", "authorUid", "authorName", "authorRole", "createdAt", "updatedAt"]
+    },
+    "WinterGameWallet": {
+      "title": "WinterGameWallet",
+      "description": "Persisted Yangi Yil Kuryeri 3D sweets balance, run statistics, and redeemed 3%–20% personal promo coupons scoped to a user.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "coins": { "type": "number", "minimum": 0, "maximum": 500000 },
+        "totalCoinsEarned": { "type": "number", "minimum": 0, "maximum": 5000000 },
+        "bestScore": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "bestRunCoins": { "type": "number", "minimum": 0, "maximum": 50000 },
+        "totalRuns": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "totalDeliveries": { "type": "number", "minimum": 0, "maximum": 1000000 },
+        "dailyRunsDate": { "type": "string", "maxLength": 20 },
+        "dailyRunsUsed": { "type": "number", "minimum": 0, "maximum": 100 },
+        "dailyBonusRunsEarned": { "type": "number", "minimum": 0, "maximum": 50 },
+        "snowmanBonusDate": { "type": "string", "maxLength": 20 },
+        "shareBonusDate": { "type": "string", "maxLength": 20 },
+        "firstRunBonusClaimed": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "redeemedCoupons": { "type": "array", "maxItems": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "coins", "totalCoinsEarned", "bestScore", "bestRunCoins",
+        "totalRuns", "totalDeliveries", "dailyRunsDate", "dailyRunsUsed",
+        "dailyBonusRunsEarned", "snowmanBonusDate", "firstRunBonusClaimed",
+        "soundEnabled", "redeemedCoupons", "createdAt", "updatedAt"
+      ]
+    },
+    "WinterGameLeaderboardEntry": {
+      "title": "WinterGameLeaderboardEntry",
+      "description": "PII-free public TOP-10 leaderboard record for Yangi Yil Kuryeri 3D.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "avatarTheme": { "type": "string", "maxLength": 32 },
+        "bestScore": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "totalDeliveries": { "type": "number", "minimum": 0, "maximum": 1000000 },
+        "totalRuns": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "avatarTheme", "bestScore",
+        "totalDeliveries", "totalRuns", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1207,6 +1297,10 @@
       "schema": { "$ref": "#/entities/CorporateRequest" },
       "description": "B2B/team bulk license requests and generated vouchers."
     },
+    "/quizQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/CustomQuizQuestion" },
+      "description": "Instructor and admin managed interactive quiz questions."
+    },
     "/courseReviews/{reviewId}": {
       "schema": { "$ref": "#/entities/CourseReview" },
       "description": "Public course ratings and reviews authored by students."
@@ -1239,6 +1333,10 @@
       "schema": { "$ref": "#/entities/LessonBookmark" },
       "description": "Saved lesson bookmarks scoped to a user."
     },
+    "/users/{userId}/game/winter": {
+      "schema": { "$ref": "#/entities/WinterGameWallet" },
+      "description": "User's persisted Winter 3D Game sweets wallet and redeemed New Year promo codes."
+    },
     "/referrals/{refCode}": {
       "schema": { "$ref": "#/entities/ReferralRecord" },
       "description": "Referral code directory and admin-credited referral bonus balances."
@@ -1266,6 +1364,10 @@
     "/gamification/{uid}": {
       "schema": { "$ref": "#/entities/UserGamification" },
       "description": "PII-free student XP, levels, daily streaks, badges, and public leaderboard rankings."
+    },
+    "/winterGameLeaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/WinterGameLeaderboardEntry" },
+      "description": "PII-free public TOP-10 rankings for the Winter 3D Courier mini-game."
     }
   }
 }

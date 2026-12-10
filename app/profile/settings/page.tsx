@@ -21,6 +21,7 @@ import {
   Save,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   Target,
   Trash2,
@@ -313,6 +314,11 @@ export default function ProfileSettingsPage() {
     <main className="profile-shell">
       <div className="site-background" aria-hidden="true" />
 
+      <div className="announcement">
+        <Sparkles size={14} /> Profil rasmi, şaxsiy ma’lumotlar va xavfsizlik sozlamalari{" "}
+        <ArrowRight size={14} />
+      </div>
+
       <header className={`site-header ${isScrolled ? "is-scrolled" : ""}`}>
         <Link
           className="brand level-brand"
@@ -329,10 +335,11 @@ export default function ProfileSettingsPage() {
         <nav className="desktop-nav" aria-label="Asosiy navigatsiya">
           <Link href="/">Boş sahifa</Link>
           <Link href="/#courses">Kurslar</Link>
-          <Link href="/profile?tab=courses">Mening kurslarim</Link>
-          <Link href="/profile/settings" className="is-current-nav">
-            Profil sozlamalari
-          </Link>
+          <Link href="/teachers">Ustozlar</Link>
+          <Link href="/leaderboard">Reyting</Link>
+          <Link href="/xp">XP va Level</Link>
+          <Link href="/quiz">Interactive Quiz</Link>
+          <Link href="/certificates">Sertifikatlar</Link>
         </nav>
 
         <div className="header-actions">
@@ -375,10 +382,29 @@ export default function ProfileSettingsPage() {
           <Link href="/#courses" onClick={() => setMobileOpen(false)}>
             Kurslar
           </Link>
-          <Link href="/profile?tab=courses" onClick={() => setMobileOpen(false)}>
-            Mening kurslarim
+          <Link href="/teachers" onClick={() => setMobileOpen(false)}>
+            Ustozlar
           </Link>
-          <Link href="/profile/settings" onClick={() => setMobileOpen(false)}>
+          <Link href="/leaderboard" onClick={() => setMobileOpen(false)}>
+            Reyting
+          </Link>
+          <Link href="/xp" onClick={() => setMobileOpen(false)}>
+            XP va Level
+          </Link>
+          <Link href="/quiz" onClick={() => setMobileOpen(false)}>
+            Interactive Quiz
+          </Link>
+          <Link href="/certificates" onClick={() => setMobileOpen(false)}>
+            Sertifikatlar
+          </Link>
+          <Link href="/profile" onClick={() => setMobileOpen(false)}>
+            Mening profilim
+          </Link>
+          <Link
+            href="/profile/settings"
+            className="is-active-nav"
+            onClick={() => setMobileOpen(false)}
+          >
             Profil sozlamalari
           </Link>
           {user?.role === "instructor" && (
@@ -495,7 +521,7 @@ export default function ProfileSettingsPage() {
               </div>
 
               {activeTab === "general" && (
-                <div className="settings-window-body">
+                <div key="settings-general" className="settings-window-body profile-tab-stage">
                   {/* Dedicated Circular Avatar Upload Stage with Camera+ Edge Icon */}
                   <div className="settings-avatar-card">
                     <div className="profile-avatar-circle-wrap">
@@ -755,7 +781,8 @@ export default function ProfileSettingsPage() {
 
               {activeTab === "security" && user.role === "student" && (
                 <form
-                  className="settings-window-body profile-form-body"
+                  key="settings-security"
+                  className="settings-window-body profile-form-body profile-tab-stage"
                   onSubmit={handleUpdatePassword}
                   noValidate
                 >

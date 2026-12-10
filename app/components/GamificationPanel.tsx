@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   Award,
   CheckCircle2,
   Crown,
@@ -217,7 +219,14 @@ export default function GamificationPanel({
               <span className="section-kicker">
                 <Crown size={13} /> ENG FAOL ÖQUVÇILAR REYTINGI
               </span>
-              {loadingBoard && <small className="leaderboard-sync-hint">Yangilanmoqda...</small>}
+              <div className="leaderboard-head-right">
+                {loadingBoard && (
+                  <small className="leaderboard-sync-hint">Yangilanmoqda...</small>
+                )}
+                <Link href="/leaderboard" className="leaderboard-view-all-link">
+                  Töliq reyting <ArrowRight size={13} />
+                </Link>
+              </div>
             </div>
 
             {leaderboard.length === 0 ? (

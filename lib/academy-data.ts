@@ -47,7 +47,10 @@ export const COURSE_PRESET_IMAGES: Array<{ label: string; url: string }> = [
     label: "Backend & API",
     url: "/assets/aistudio/file_00000000c2c081f4b0a67f0a4ae248e7_5a9c0c1c.png",
   },
-  { label: "Kiberxavfsizlik", url: "/images/kiberxavfsizlik.png" },
+  {
+    label: "Kiberxavfsizlik",
+    url: "/assets/aistudio/file_000000009ddc820abb63df1cac453773_0ecabec4.png",
+  },
 ];
 
 export interface PaymentRecord {
@@ -87,6 +90,10 @@ export interface PromoCodeRecord {
   description: string;
   active: boolean;
   expiresAt?: string;
+  singleUse?: boolean;
+  usedAt?: string;
+  usedOrderId?: string;
+  source?: "admin" | "winter_game";
   createdAt: string;
   updatedAt: string;
 }
@@ -114,6 +121,36 @@ export interface QuizQuestion {
   options: [string, string, string, string];
   correctIndex: number;
   explanation: string;
+}
+
+export type QuizDifficulty = "easy" | "medium" | "hard";
+
+export interface CustomQuizQuestionRecord {
+  id: string;
+  courseId: CourseId;
+  prompt: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+  difficulty: QuizDifficulty;
+  active: boolean;
+  authorUid: string;
+  authorName: string;
+  authorRole: "instructor" | "admin";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InteractiveQuizItem {
+  id: string;
+  courseId: CourseId;
+  prompt: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+  difficulty: QuizDifficulty;
+  isCustom: boolean;
+  authorName?: string;
 }
 
 export interface PortalLesson {
@@ -215,7 +252,7 @@ export const AVATAR_PRESETS: Array<{
   { id: "cobalt", label: "Tungi dengiz", gradient: "linear-gradient(135deg, #17344d, #2d739e)" },
   { id: "emerald", label: "Zumrad", gradient: "linear-gradient(135deg, #10b981, #047857)" },
   { id: "indigo", label: "Binafşa", gradient: "linear-gradient(135deg, #6366f1, #4338ca)" },
-  { id: "amber", label: "Quyoshli", gradient: "linear-gradient(135deg, #f59e0b, #d97706)" },
+  { id: "amber", label: "Quyoşli", gradient: "linear-gradient(135deg, #f59e0b, #d97706)" },
 ];
 
 export function getAvatarGradient(preset?: AvatarPresetId): string {
@@ -398,7 +435,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "quiz_perfect",
     title: "100% Mukammal",
-    description: "20 talik testning barcha savollariga xatosiz javob berdingiz.",
+    description: "20 talik testning barça savollariga xatosiz javob berdingiz.",
     criteriaHint: "Testda 20/20 (100%) natija",
     iconKey: "star",
     tone: "amber",
@@ -413,7 +450,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: "streak_7",
-    title: "Haftalik Chempion",
+    title: "Haftalik Çempion",
     description: "Ketma-ket 7 kunlik intizomli öqiş seriyasiga erişdingiz.",
     criteriaHint: "7 kun ketma-ket örganiş",
     iconKey: "zap",
@@ -607,6 +644,14 @@ export const AUTH_PROMO_SLIDES: AuthPromoSlide[] = [
     subtitle: "Python, Node.js, PostgreSQL va bulutli arxitektura bilan mustahkam backend loyihalar barpo eting.",
     image: "/assets/aistudio/file_00000000c2c081f4b0a67f0a4ae248e7_5a9c0c1c.png",
   },
+  {
+    id: "cybersecurity",
+    kicker: "08 / KIBERXAVFSIZLIK · TEZ KUNDA",
+    title: "Tizimlar va ma’lumotlar",
+    highlight: "işonçli himoyasi.",
+    subtitle: "Tarmoq xavfsizligi, zaifliklarni aniqlaş, Linux himoyasi va etik xakerlik asoslarini örganing.",
+    image: "/assets/aistudio/file_000000009ddc820abb63df1cac453773_0ecabec4.png",
+  },
 ];
 
 export const COURSES: CourseInfo[] = [
@@ -644,7 +689,7 @@ export const COURSES: CourseInfo[] = [
       {
         id: "comp-3",
         title: "03. Internet, elektron poçta va raqamli xavfsizlik",
-        summary: "Xavfsiz qidiruv, elektron poçta odobi va fişingdan himoyalanış.",
+        summary: "Xavfsiz qidiruv, elektron poçta odobi va fişingdan himoyalaniş.",
         duration: "45 daqiqa",
       },
       {
@@ -753,7 +798,7 @@ export const COURSES: CourseInfo[] = [
     comingSoon: true,
     description: "Ingliz tilini bosqiçma-bosqiç örganing va muloqot könikmalaringizni rivojlantiring.",
     fullDescription:
-      "Quruq qoidalarsiz, kundalik muloqot, tinglab tuşuniş, asosiy grammatika va IT/akademik lug‘at boyligini tizimli rivojlantiruvçi zamonaviy ingliz tili dasturi.",
+      "Quruq qoidalarsiz, kundalik muloqot, tinglab tuşuniş, asosiy grammatika va IT/akademik luğat boyligini tizimli rivojlantiruvçi zamonaviy ingliz tili dasturi.",
     image: "/images/english-option.png",
     duration: "12 hafta · 36 ta dars",
     level: "A1 → B1+",
@@ -767,7 +812,7 @@ export const COURSES: CourseInfo[] = [
     modules: [
       {
         id: "eng-1",
-        title: "01. Talaffuz va kundalik tanışuv iboralari",
+        title: "01. Talaffuz va kundalik tanişuv iboralari",
         summary: "Töğri artikulyatsiya, salomlaşiş va özingizni taniştiriş.",
         duration: "35 daqiqa",
       },
@@ -799,16 +844,16 @@ export const COURSES: CourseInfo[] = [
     comingSoon: true,
     description: "Yöl belgilari, ustuvorlik qoidalari va imtihon biletlarini aniq örganing.",
     fullDescription:
-      "Haydovçilik guvohnomasi imtihoniga puxta tayyorlaniş va xavfsiz haydaş madaniyatini şakllantiriş uçun barcha yöl belgilari, çorrahalardan ötiş hamda real vaziyatlarni amaliy tahlil qiluvçi darslar.",
+      "Haydovçilik guvohnomasi imtihoniga puxta tayyorlaniş va xavfsiz haydaş madaniyatini şakllantiriş uçun barça yöl belgilari, çorrahalardan ötiş hamda real vaziyatlarni amaliy tahlil qiluvçi darslar.",
     image: "/assets/aistudio/file_00000000854882108481700759afa667_4e218e5b.png",
     duration: "6 hafta · 20 ta dars",
     level: "Boşlanğiç",
     format: "Videodars + Imtihon testlari",
     oneTimePrice: "229 000 söm",
     outcomes: [
-      "Barcha yöl belgilari va çiziqlarini xatosiz ajratiş",
+      "Barça yöl belgilari va çiziqlarini xatosiz ajratiş",
       "Çorrahalardan ötiş va ustuvorlik qoidalarini aniq qöllaş",
-      "Rasmiy imtihon savollari asosida tezkor test yeciş könikmasi",
+      "Rasmiy imtihon savollari asosida tezkor test yeçiş könikmasi",
     ],
     modules: [
       {
@@ -826,7 +871,7 @@ export const COURSES: CourseInfo[] = [
       {
         id: "traffic-3",
         title: "03. Çorrahalardan ötiş va quvib ötiş qoidalari",
-        summary: "Teng huquqli va teng bölmagan çorrahalarda harakatlanış tartibi.",
+        summary: "Teng huquqli va teng bölmagan çorrahalarda harakatlaniş tartibi.",
         duration: "50 daqiqa",
       },
       {
@@ -935,21 +980,46 @@ export const COURSES: CourseInfo[] = [
     title: "Kiberxavfsizlik",
     tag: "YANGI KURS",
     comingSoon: true,
-    description: "Raqamli muhitda qurilmalar, tarmoqlar va shaxsiy ma’lumotlarni himoyalashni o‘rganing.",
+    description: "Tarmoq xavfsizligi, zaifliklarni aniqlaş va tizimlarni himoya qilişni örganing.",
     fullDescription:
-      "Kiberxavfsizlik asoslari, tarmoq va operatsion tizimlar xavfsizligi, Linux, xavfsiz autentifikatsiya, fishingdan himoyalanish hamda faqat ruxsat etilgan laboratoriya muhitida etik xavfsizlik amaliyotlarini o‘rganish.",
-    image: "/images/kiberxavfsizlik.png",
+      "Kiberxavfsizlik asoslari, Linux va tarmoq arxitekturasi, veb-ilovalardagi zaifliklarni tekşiriş, etik xakerlik hamda ma’lumotlarni himoya qiliş amaliyotini noldan örganuvçi zamonaviy kurs.",
+    image: "/assets/aistudio/file_000000009ddc820abb63df1cac453773_0ecabec4.png",
     iconKey: "cybersecurity",
-    duration: "Darslar ustoz tomonidan joylanadi",
-    level: "Boshlang‘ich",
-    format: "Videodars + amaliy laboratoriya",
-    oneTimePrice: "Narx tez kunda",
+    duration: "12 hafta · 36 ta dars",
+    level: "Boşlanğiç → Pro",
+    format: "Amaliy lab + Videodarslar",
+    oneTimePrice: "499 000 söm",
     outcomes: [
-      "Shaxsiy ma’lumotlar va akkauntlarni himoyalash",
-      "Tarmoq va Linux xavfsizligi asoslarini tushunish",
-      "Ruxsat etilgan muhitda xavfsizlik zaifliklarini aniqlash",
+      "Tarmoq protokollari, Linux va xavfsiz tizim sozlamalari bilan işlaş",
+      "OWASP Top 10 veb zaifliklarini aniqlaş va ulardan himoya quriş",
+      "Kiberhujumlarni tahlil qiliş, şifrlaş va xavfsizlik auditi ötkaziş",
     ],
-    modules: [],
+    modules: [
+      {
+        id: "cyber-1",
+        title: "01. Kiberxavfsizlik asoslari va tarmoq modellari",
+        summary: "TCP/IP, DNS, HTTPS va xavfsizlikning asosiy tamoyillari (CIA triad).",
+        duration: "45 daqiqa",
+      },
+      {
+        id: "cyber-2",
+        title: "02. Linux muhiti va tizim xavfsizligi",
+        summary: "Terminal, foydalanuvçi huquqlari, firewall va serverlarni himoyalaş.",
+        duration: "55 daqiqa",
+      },
+      {
+        id: "cyber-3",
+        title: "03. Veb-zaifliklar va himoya usullari (OWASP)",
+        summary: "SQL Injection, XSS, CSRF hujumlarining mexanizmi va ularni bartaraf etiş.",
+        duration: "60 daqiqa",
+      },
+      {
+        id: "cyber-4",
+        title: "04. Etik xakerlik amaliyoti va xavfsizlik auditi",
+        summary: "Zaifliklarni qonuniy tekşiriş, hisobot tayyorlaş va yakuniy sinov.",
+        duration: "65 daqiqa",
+      },
+    ],
   },
 ];
 
@@ -982,6 +1052,7 @@ const STORAGE_KEYS = {
   forumUpvotes: "level-academy-forum-upvotes-v1",
   corporateRequests: "level-academy-corporate-requests-v1",
   playerPrefs: "level-academy-player-prefs-v1",
+  quizQuestions: "level-academy-custom-quiz-v1",
 };
 
 export const PORTAL_COURSES_EVENT = "level-academy-courses-changed";
@@ -1002,6 +1073,7 @@ export const PORTAL_GIFT_VOUCHERS_EVENT = "level-academy-gift-vouchers-changed";
 export const PORTAL_BUNDLES_EVENT = "level-academy-bundles-changed";
 export const PORTAL_FORUM_EVENT = "level-academy-forum-changed";
 export const PORTAL_CORPORATE_EVENT = "level-academy-corporate-changed";
+export const PORTAL_QUIZ_BANK_EVENT = "level-academy-quiz-bank-changed";
 
 const TOPIC_BANK: Record<
   CourseId,
@@ -1049,7 +1121,7 @@ const TOPIC_BANK: Record<
       prompt: "Excel dasturida har qanday formula qaysi belgi bilan boşlanadi?",
       options: ["#", "=", "@", "$"],
       correctIndex: 1,
-      explanation: "Excelda barcha formulalar tenglik (=) belgisi bilan boşlanadi.",
+      explanation: "Excelda barça formulalar tenglik (=) belgisi bilan boşlanadi.",
     },
     {
       prompt: "Excelda sonlar yiğindisini hisoblaydigan asosiy funksiya qaysi?",
@@ -1098,7 +1170,7 @@ const TOPIC_BANK: Record<
       prompt: "AI modeli faktlarni töqib çiqariş holati qanday ataladi?",
       options: ["Kompilyatsiya", "Gallyutsinatsiya", "Arxivlaş", "Klonlaş"],
       correctIndex: 1,
-      explanation: "Gallyutsinatsiya — AI ishonarli körinadigan, lekin haqiqatga töğri kelmaydigan ma’lumot berişi.",
+      explanation: "Gallyutsinatsiya — AI işonarli körinadigan, lekin haqiqatga töğri kelmaydigan ma’lumot berişi.",
     },
     {
       prompt: "AI yordamida olingan muhim ma’lumotlarni nima qiliş zarur?",
@@ -1167,7 +1239,7 @@ const TOPIC_BANK: Record<
   ],
   traffic: [
     {
-      prompt: "Svetoforning qaysi çiroği harakatlanışga ruxsat beradi?",
+      prompt: "Svetoforning qaysi çiroği harakatlanişga ruxsat beradi?",
       options: ["Qizil çiroq", "Sariq çiroq", "Yaşil çiroq", "Öçib-yongan qizil"],
       correctIndex: 2,
       explanation: "Yaşil çiroq harakatni davom ettirişga ruxsat beradi.",
@@ -1179,7 +1251,7 @@ const TOPIC_BANK: Record<
       explanation: "Aholi punktlarida ruxsat etilgan maksimal tezlik odatda 60 km/soatni taşkil qiladi.",
     },
     {
-      prompt: "Uçburçak şaklidagi qizil hoşıyali belgilar asosan qaysi guruhga kiradi?",
+      prompt: "Uçburçak şaklidagi qizil hoşiyali belgilar asosan qaysi guruhga kiradi?",
       options: [
         "Ogohlantiruvçi belgilar",
         "Buyuruvçi belgilar",
@@ -1209,7 +1281,7 @@ const TOPIC_BANK: Record<
         "Faqat trassada",
       ],
       correctIndex: 1,
-      explanation: "Qoidalarga köra haydovçi va barcha kamar bilan jihozlangan örindiqdagilar kamar taqişi şart.",
+      explanation: "Qoidalarga köra haydovçi va barça kamar bilan jihozlangan örindiqdagilar kamar taqişi şart.",
     },
   ],
   frontend: [
@@ -1220,7 +1292,7 @@ const TOPIC_BANK: Record<
       explanation: "HTML sahifaning semantik tuzilişi (sarlavha, matn, tugma, rasm)ni belgilaydi.",
     },
     {
-      prompt: "Elementlarni yonma-yon yoki moslaşuvçan ustunlarda joylaştirish uçun qaysi CSS xossasi işlatiladi?",
+      prompt: "Elementlarni yonma-yon yoki moslaşuvçan ustunlarda joylaştiriş uçun qaysi CSS xossasi işlatiladi?",
       options: ["display: flex / grid", "font-weight: bold", "opacity: 0", "cursor: pointer"],
       correctIndex: 0,
       explanation: "Flexbox va CSS Grid zamonaviy sahifa maketlarini qurişda asosiy vosita hisoblanadi.",
@@ -1241,7 +1313,7 @@ const TOPIC_BANK: Record<
       prompt: "Veb-sahifaning telefon va kompyuter ekranlariga moslaşuvçan bölişi qanday ataladi?",
       options: ["Responsive design", "Server caching", "Binary encoding", "Static IP"],
       correctIndex: 0,
-      explanation: "Responsive dizayn barcha ekran ölçamlarida interfeysning qulay körinişini ta’minlaydi.",
+      explanation: "Responsive dizayn barça ekran ölçamlarida interfeysning qulay körinişini ta’minlaydi.",
     },
   ],
   backend: [
@@ -1286,6 +1358,48 @@ const TOPIC_BANK: Record<
       explanation: "Autentifikatsiya şaxsni tasdiqlaydi, avtorizatsiya esa ruxsat darajasini tekşiradi.",
     },
   ],
+  cybersecurity: [
+    {
+      prompt: "Axborot xavfsizligining asosiy uçta ustuni (CIA triad) qaysilar?",
+      options: [
+        "Maxfiylik, yaxlitlik va mavjudlik (Confidentiality, Integrity, Availability)",
+        "Dizayn, rang va şrift",
+        "Tezlik, xotira va ekran",
+        "Video, audio va matn",
+      ],
+      correctIndex: 0,
+      explanation: "CIA triad ma’lumotlarning maxfiyligi, özgarmas yaxlitligi va doimiy mavjudligini ta’minlaydi.",
+    },
+    {
+      prompt: "Veb-sayt va brauzer örtasidagi trafikni şifrlaydigan xavfsiz protokol qaysi?",
+      options: ["HTTPS", "HTTP", "Telnet", "FTP"],
+      correctIndex: 0,
+      explanation: "HTTPS TLS/SSL şifrlaş orqali ma’lumotlarni tinglaş va özgartişdan himoyalaydi.",
+    },
+    {
+      prompt: "Hisobni buzilib ketişdan himoya qilişning eng samarali qöşimça qatlami nima?",
+      options: [
+        "Ikki bosqiçli tasdiqlaş (2FA)",
+        "Parolni '123456' qöyiş",
+        "Parolni hammaga körişga qöyiş",
+        "Ekran yorqinligini oşiriş",
+      ],
+      correctIndex: 0,
+      explanation: "2FA paroldan taşqari bir martalik kod yoki qurilma tasdiğini ham talab qiladi.",
+    },
+    {
+      prompt: "Foydalanuvçini soxta sayt yoki xabar orqali aldaydigan kiberhujum turi qaysi?",
+      options: ["Fişing (Phishing)", "Defragmentatsiya", "Kompilyatsiya", "Keşlaş"],
+      correctIndex: 0,
+      explanation: "Fişing soxta havola yoki xatlar orqali login va karta ma’lumotlarini öğirlaşga qaratiladi.",
+    },
+    {
+      prompt: "Ma’lumotlar bazasiga zararli SQL buyruqlarini kiritiş orqali qilinadigan hujum nima deyiladi?",
+      options: ["SQL Injection", "CSS Grid", "Responsive layout", "DNS Cache"],
+      correctIndex: 0,
+      explanation: "SQL Injection parametriza qilinmagan söravlar orqali bazaga ruxsatsiz kiriş usulidir.",
+    },
+  ],
 };
 
 const GENERAL_TOPIC_BANK: Array<{
@@ -1295,10 +1409,10 @@ const GENERAL_TOPIC_BANK: Array<{
   explanation: string;
 }> = [
   {
-    prompt: "Yangi bilimni eng samarali özlaştirish usuli qaysi?",
+    prompt: "Yangi bilimni eng samarali özlaştiriş usuli qaysi?",
     options: [
-      "Videodarsni körib, darhol amaliy maşq bajarish",
-      "Faqat sarlavhani öqib qöyish",
+      "Videodarsni körib, darhol amaliy maşq bajariş",
+      "Faqat sarlavhani öqib qöyiş",
       "Heç qaçon takrorlamaslik",
       "Ma’lumotlarni yozmaslik",
     ],
@@ -1308,18 +1422,18 @@ const GENERAL_TOPIC_BANK: Array<{
   {
     prompt: "Dars yakunidagi 20 talik testning asosiy maqsadi nima?",
     options: [
-      "Ötilgan mavzuni mustahkamlaş va xatolarni aniqlash",
+      "Ötilgan mavzuni mustahkamlaş va xatolarni aniqlaş",
       "Vaqtni behuda sarflaş",
       "Videoni öçiriş",
       "Hisobni bloklaş",
     ],
     correctIndex: 0,
-    explanation: "Testlar qaysi mavzu yaxşi özlaştirlgani va nimani qayta köriş kerakligini körsatadi.",
+    explanation: "Testlar qaysi mavzu yaxşi özlaştirilgani va nimani qayta köriş kerakligini körsatadi.",
   },
   {
-    prompt: "Murakkab mavzuni örganishda qanday yondaşuv eng töğri?",
+    prompt: "Murakkab mavzuni örganişda qanday yondaşuv eng töğri?",
     options: [
-      "Mavzuni kiçik bosqiçlarga bölib örganish",
+      "Mavzuni kiçik bosqiçlarga bölib örganiş",
       "Hammasini bir daqiqada yodlaşga uriniş",
       "Amaliyotni taşlab ketiş",
       "Savol bermaslik",
@@ -1328,11 +1442,11 @@ const GENERAL_TOPIC_BANK: Array<{
     explanation: "Bosqiçma-bosqiç örganiş murakkab materiallarni tuşunişni osonlaştiradi.",
   },
   {
-    prompt: "Amaliy loyiha bajarish öquvçiga qanday foyda beradi?",
+    prompt: "Amaliy loyiha bajariş öquvçiga qanday foyda beradi?",
     options: [
       "Real tajriba va portfolio şakllantiradi",
       "Faqat nazariy sözlarni köpaytiradi",
-      "Vaqt ötkaş uçun xizmat qiladi",
+      "Vaqt ötkaziş uçun xizmat qiladi",
       "Bilimni kamaytiradi",
     ],
     correctIndex: 0,
@@ -1343,7 +1457,7 @@ const GENERAL_TOPIC_BANK: Array<{
     options: [
       "Bilimlarni uzoq muddatli xotirada mustahkamlaşga",
       "Darslarni unutişga",
-      "Tez çarchaşga",
+      "Tez çarçaşga",
       "Xato qilişga",
     ],
     correctIndex: 0,
@@ -1385,6 +1499,16 @@ export function generateStarterQuestions(
   });
 }
 
+export function mergeBuiltInCourses(list: CourseInfo[]): CourseInfo[] {
+  const existingIds = new Set(list.map((c) => c.id));
+  const missingBuiltIns = COURSES.filter((c) => !existingIds.has(c.id));
+  if (missingBuiltIns.length === 0) return list;
+  return [...list, ...missingBuiltIns].map((course, idx) => ({
+    ...course,
+    number: String(idx + 1).padStart(2, "0"),
+  }));
+}
+
 export function loadCourses(): CourseInfo[] {
   if (typeof window === "undefined") return COURSES;
   try {
@@ -1392,18 +1516,7 @@ export function loadCourses(): CourseInfo[] {
     if (!raw) return COURSES;
     const parsed = JSON.parse(raw) as CourseInfo[];
     if (!Array.isArray(parsed) || parsed.length === 0) return COURSES;
-    // Keep the cybersecurity course image in sync even when an older course
-    // record is already stored in this browser's localStorage.
-    const normalizedCourses = parsed.map((course) =>
-      course.id === "cybersecurity"
-        ? { ...course, image: "/images/kiberxavfsizlik.png" }
-        : course,
-    );
-    const existingIds = new Set(normalizedCourses.map((course) => course.id));
-    const newlyAddedDefaults = COURSES.filter((course) => !existingIds.has(course.id));
-    return newlyAddedDefaults.length > 0
-      ? [...normalizedCourses, ...newlyAddedDefaults]
-      : normalizedCourses;
+    return mergeBuiltInCourses(parsed);
   } catch {
     return COURSES;
   }
@@ -2546,6 +2659,10 @@ export function upsertLocalPromoCode(input: {
   description: string;
   active: boolean;
   expiresAt?: string;
+  singleUse?: boolean;
+  usedAt?: string;
+  usedOrderId?: string;
+  source?: "admin" | "winter_game";
 }): PromoCodeRecord {
   const cleanCode = normalizePromoCode(input.code);
   const safeId = cleanCode || normalizePromoCode(input.id || `PROMO-${Date.now()}`);
@@ -2557,11 +2674,15 @@ export function upsertLocalPromoCode(input: {
   const record: PromoCodeRecord = {
     id: existing?.id ?? safeId,
     code: cleanCode,
-    discountPercent: Math.max(5, Math.min(95, Math.round(input.discountPercent))),
+    discountPercent: Math.max(3, Math.min(95, Math.round(input.discountPercent))),
     courseId: input.courseId || "all",
     description: input.description.trim().slice(0, 200),
     active: Boolean(input.active),
     expiresAt: input.expiresAt?.trim() ? input.expiresAt.trim().slice(0, 20) : undefined,
+    singleUse: input.singleUse ?? existing?.singleUse,
+    usedAt: input.usedAt ?? existing?.usedAt,
+    usedOrderId: input.usedOrderId ?? existing?.usedOrderId,
+    source: input.source ?? existing?.source,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
@@ -2570,6 +2691,27 @@ export function upsertLocalPromoCode(input: {
     : [record, ...existingList];
   savePromoCodes(next);
   return record;
+}
+
+export function markLocalPromoCodeUsed(
+  rawCode: string,
+  orderId?: string,
+): PromoCodeRecord | null {
+  const cleanCode = normalizePromoCode(rawCode);
+  if (!cleanCode) return null;
+  const list = loadPromoCodes();
+  const target = list.find((p) => normalizePromoCode(p.code) === cleanCode);
+  if (!target || !target.singleUse) return null;
+  const now = new Date().toISOString();
+  const updated: PromoCodeRecord = {
+    ...target,
+    active: false,
+    usedAt: now,
+    usedOrderId: orderId,
+    updatedAt: now,
+  };
+  savePromoCodes(list.map((p) => (p.id === target.id ? updated : p)));
+  return updated;
 }
 
 export function deleteLocalPromoCode(promoId: string): PromoCodeRecord[] {
@@ -2601,6 +2743,9 @@ export function evaluatePromoCode(
   const found = list.find((p) => normalizePromoCode(p.code) === cleanCode);
   if (!found) {
     return { ok: false, error: `“${cleanCode}” promokodi topilmadi.` };
+  }
+  if (found.usedAt) {
+    return { ok: false, error: `“${cleanCode}” promokodi allaqaçon işlatilgan.` };
   }
   if (!found.active) {
     return { ok: false, error: `“${cleanCode}” promokodi hozirça faol emas.` };
@@ -3071,13 +3216,13 @@ function getYesterdayDateKey(): string {
   return getLocalDateKey(d);
 }
 
-function getLevelThresholdXp(level: number): number {
+export function getLevelThresholdXp(level: number): number {
   if (level <= 1) return 0;
   const n = level - 1;
   return 200 * n + 25 * n * (n - 1);
 }
 
-function getLevelTitle(level: number): string {
+export function getLevelTitle(level: number): string {
   if (level >= 10) return "LEVEL Afsonasi";
   if (level >= 7) return "Ustoz Darajasi";
   if (level >= 5) return "Bilim Ustasi";
@@ -3938,6 +4083,145 @@ export function deleteLocalCorporateRequest(reqId: string): CorporateRequestReco
     loadLocalCorporateRequests().filter((r) => r.id !== reqId),
   );
 }
+
+// ==========================================
+// #18 INTERACTIVE QUIZ BANK & XP REWARDS
+// ==========================================
+
+function inferBuiltInDifficulty(idx: number): QuizDifficulty {
+  if (idx <= 1) return "easy";
+  if (idx <= 3) return "medium";
+  return "hard";
+}
+
+export function getBuiltInInteractiveQuizPool(
+  courseId?: CourseId | "all",
+): InteractiveQuizItem[] {
+  const items: InteractiveQuizItem[] = [];
+  const entries = Object.entries(TOPIC_BANK) as Array<
+    [CourseId, Array<{ prompt: string; options: [string, string, string, string]; correctIndex: number; explanation: string }>]
+  >;
+
+  entries.forEach(([cid, questions]) => {
+    if (courseId && courseId !== "all" && cid !== courseId) return;
+    questions.forEach((q, idx) => {
+      items.push({
+        id: `builtin-${cid}-${idx + 1}`,
+        courseId: cid,
+        prompt: q.prompt,
+        options: [...q.options] as [string, string, string, string],
+        correctIndex: q.correctIndex,
+        explanation: q.explanation,
+        difficulty: inferBuiltInDifficulty(idx),
+        isCustom: false,
+      });
+    });
+  });
+
+  if (!courseId || courseId === "all" || courseId === "general") {
+    GENERAL_TOPIC_BANK.forEach((q, idx) => {
+      items.push({
+        id: `builtin-general-${idx + 1}`,
+        courseId: "general",
+        prompt: q.prompt,
+        options: [...q.options] as [string, string, string, string],
+        correctIndex: q.correctIndex,
+        explanation: q.explanation,
+        difficulty: inferBuiltInDifficulty(idx),
+        isCustom: false,
+      });
+    });
+  }
+
+  return items;
+}
+
+export function loadLocalQuizQuestions(): CustomQuizQuestionRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.quizQuestions);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CustomQuizQuestionRecord[];
+    if (!Array.isArray(parsed)) return [];
+    return [...parsed].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalQuizQuestions(
+  items: CustomQuizQuestionRecord[],
+): CustomQuizQuestionRecord[] {
+  const sorted = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(STORAGE_KEYS.quizQuestions, JSON.stringify(sorted));
+    window.dispatchEvent(new Event(PORTAL_QUIZ_BANK_EVENT));
+  }
+  return sorted;
+}
+
+export function upsertLocalQuizQuestion(
+  record: CustomQuizQuestionRecord,
+): CustomQuizQuestionRecord[] {
+  const existing = loadLocalQuizQuestions().filter((q) => q.id !== record.id);
+  return saveLocalQuizQuestions([record, ...existing]);
+}
+
+export function deleteLocalQuizQuestion(
+  questionId: string,
+): CustomQuizQuestionRecord[] {
+  return saveLocalQuizQuestions(
+    loadLocalQuizQuestions().filter((q) => q.id !== questionId),
+  );
+}
+
+export function awardInteractiveQuizXp(
+  user: PortalUser,
+  correctCount: number,
+  totalCount: number,
+): {
+  xpEarned: number;
+  record: UserGamificationRecord;
+  newlyUnlockedBadges: BadgeDefinition[];
+} {
+  const baseResult = recalculateLocalGamification(user, {
+    recordActivityToday: true,
+  });
+  const perfectBonus = totalCount >= 5 && correctCount === totalCount ? 20 : 0;
+  const quizXpEarned = Math.max(0, Math.round(correctCount * 6 + perfectBonus));
+  const nextXp = Math.min(1000000, baseResult.record.xp + quizXpEarned);
+  const nextLevel = computeLevelFromXp(nextXp).level;
+  const nextBadges = new Set<BadgeId>(baseResult.record.badges);
+  const prevBadges = new Set<BadgeId>(baseResult.record.badges);
+
+  if (nextXp >= 1000) {
+    nextBadges.add("xp_1000");
+  }
+
+  const updatedRecord: UserGamificationRecord = {
+    ...baseResult.record,
+    xp: nextXp,
+    level: nextLevel,
+    badges: Array.from(nextBadges).slice(0, 20),
+    updatedAt: new Date().toISOString(),
+  };
+
+  saveLocalGamification(updatedRecord);
+  if (updatedRecord.xp > 0) {
+    upsertLocalLeaderboardEntry(updatedRecord);
+  }
+
+  const extraBadges = BADGE_DEFINITIONS.filter(
+    (def) => nextBadges.has(def.id) && !prevBadges.has(def.id),
+  );
+
+  return {
+    xpEarned: quizXpEarned + baseResult.xpDelta,
+    record: updatedRecord,
+    newlyUnlockedBadges: [...baseResult.newlyUnlockedBadges, ...extraBadges],
+  };
+}
+
 
 
 

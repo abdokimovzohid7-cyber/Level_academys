@@ -29,7 +29,6 @@ export default function CheckoutScreen({
   const course = bundle
     ? courses.find((item) => item.id === bundle.courseIds[0]) ?? courses[0] ?? null
     : courses.find((item) => item.id === courseId) ?? null;
-
   const validMethod: CheckoutPaymentMethod | null =
     method === "humo" || method === "visa" ? method : null;
 
@@ -39,9 +38,9 @@ export default function CheckoutScreen({
         <div className="checkout-route-fallback-card">
           <span className="section-kicker">LEVEL ACADEMY / CHECKOUT</span>
           <h1>Buyurtma ma’lumotlari topilmadi</h1>
-          <p>Kursni qayta tanlab, to‘lov sahifasiga yana bir bor o‘ting.</p>
+          <p>Kursni qayta tanlab, tölov sahifasiga yana bir bor öting.</p>
           <button className="button-primary" onClick={() => router.push("/")}>
-            Bosh sahifaga qaytish
+            Boş sahifaga qaytiş
           </button>
         </div>
       </main>

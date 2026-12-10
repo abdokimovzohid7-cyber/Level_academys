@@ -47,12 +47,19 @@ import {
   lookupReferralCodeInFirestore,
   submitPaymentOrderToFirestore,
   syncGiftVoucherCreateToFirestore,
+  syncWinterGameWalletToFirestore,
 } from "@/lib/firebase-sync";
 import {
   useAcademyCourses,
   usePaymentSettings,
   usePromoCodes,
+  useWinterGameWallet,
 } from "@/lib/use-courses";
+import {
+  getActiveGameCoupons,
+  loadWinterGameWallet,
+  markGameCouponUsedInCheckout,
+} from "@/lib/winter-game-store";
 
 export type CheckoutPaymentMethod = "humo" | "visa";
 
@@ -104,6 +111,11 @@ export default function CourseCheckoutModal({
   const courses = useAcademyCourses();
   const paymentSettings = usePaymentSettings();
   const promoCodes = usePromoCodes();
+  const gameWallet = useWinterGameWallet();
+  const activeGameCoupons = useMemo(
+    () => (gameWallet ? getActiveGameCoupons(gameWallet) : []),
+    [gameWallet],
+  );
 
   const bundlePricing = useMemo(
     () => (bundle ? computeBundlePricing(bundle, courses) : null),
@@ -547,6 +559,13 @@ export default function CourseCheckoutModal({
     const records = addPaymentRecord(orderPayload);
     const created = records[0];
 
+    if (appliedPromo) {
+      markGameCouponUsedInCheckout(appliedPromo.code, created.id);
+      if (auth.currentUser) {
+        syncWinterGameWalletToFirestore(loadWinterGameWallet()).catch(() => {});
+      }
+    }
+
     if (auth.currentUser) {
       try {
         await submitPaymentOrderToFirestore(created);
@@ -839,7 +858,7 @@ export default function CourseCheckoutModal({
                     : createdOrder.status === "rejected"
                       ? `Savollar bölsa Telegram orqali ${paymentSettings.adminTelegram} manziliga murojaat qiling yoki töğri çek bilan qayta yuboring.`
                       : telegramDelivered
-                        ? "Buyurtma va yuklangan çek rasmi Admin Telegram botiga Tasdiqlaş / Rad etiş tugmalari bilan yuborildi. Admin botda tasdiqlashi bilan avtomatik faollaşadi!"
+                        ? "Buyurtma va yuklangan çek rasmi Admin Telegram botiga Tasdiqlaş / Rad etiş tugmalari bilan yuborildi. Admin botda tasdiqlaşi bilan avtomatik faollaşadi!"
                         : `Tölovni amalga oşirganingizdan söng çekni Telegram orqali ${paymentSettings.adminTelegram} manziliga yuboring — admin 1 daqiqada faollaştiradi.`}
                 </p>
                 <div className="enroll-success-actions">
@@ -1121,6 +1140,111 @@ export default function CourseCheckoutModal({
                         {promoChecking ? "Tekşirilmoqda..." : "10% Qöllaş"}
                       </button>
                     )}
+                  </div>
+                )}
+
+                {discountTab === "promo" && !appliedPromo && activeGameCoupons.length > 0 && (() => {
+                  const sortedCoupons = [...activeGameCoupons].sort(
+                    (a, b) => b.discountPercent - a.discountPercent,
+                  );
+                  const bestCoupon = sortedCoupons[0];
+                  const baseVal = parsePriceValue(effectivePriceText);
+                  const applyCouponInstant = (code: string) => {
+                    setPromoInput(code);
+                    const evalRes = evaluatePromoCode(
+                      code,
+                      effectiveCourseId,
+                      effectivePriceText,
+                      promoCodes,
+                    );
+                    if (evalRes.ok) {
+                      setAppliedReferral(null);
+                      setAppliedPromo({
+                        code: evalRes.promo.code,
+                        discountPercent: evalRes.promo.discountPercent,
+                        originalPriceText: evalRes.originalPriceText,
+                        finalPriceValue: evalRes.finalPriceValue,
+                        finalPriceText: evalRes.finalPriceText,
+                        savingsText: evalRes.savingsText,
+                        description: evalRes.promo.description,
+                      });
+                      setPromoFeedback({
+                        type: "success",
+                        text: `${evalRes.promo.code} qöllandi: -${evalRes.promo.discountPercent}% (${evalRes.savingsText} tejab qoldingiz)`,
+                      });
+                    }
+                  };
+                  const bestSavingsSom = Math.round(
+                    (baseVal * bestCoupon.discountPercent) / 100,
+                  );
+                  return (
+                    <div className="checkout-game-coupons-card">
+                      <div className="checkout-game-coupons-head">
+                        <div>
+                          <strong>
+                            <Sparkles size={13} /> Öyinda yutgan kuponlaringiz tayyor
+                          </strong>
+                          <small>
+                            Eng katta çegirma: -{bestCoupon.discountPercent}% (
+                            {bestSavingsSom.toLocaleString("ru-RU")} söm tejov)
+                          </small>
+                        </div>
+                        <button
+                          type="button"
+                          className="checkout-best-coupon-btn"
+                          onClick={() => applyCouponInstant(bestCoupon.code)}
+                        >
+                          1 bosișda -{bestCoupon.discountPercent}% qöllaş
+                        </button>
+                      </div>
+                      <div className="checkout-game-coupons-chips">
+                        {sortedCoupons.slice(0, 4).map((gc) => {
+                          const saveSom = Math.round(
+                            (baseVal * gc.discountPercent) / 100,
+                          );
+                          return (
+                            <button
+                              key={gc.id}
+                              type="button"
+                              className="checkout-game-coupon-chip"
+                              onClick={() => applyCouponInstant(gc.code)}
+                            >
+                              <Sparkles size={12} /> {gc.code} (-{gc.discountPercent}% · -
+                              {saveSom.toLocaleString("ru-RU")} söm)
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {discountTab === "promo" && !appliedPromo && activeGameCoupons.length === 0 && (
+                  <div className="checkout-winter-game-hint">
+                    <Sparkles size={13} />
+                    <span>
+                      1-yanvar pre-order: <Link href="/winter-game" onClick={onClose}>Yangi Yil Kuryeri 3D öyinida -20% gaça promokod yuting →</Link>
+                    </span>
+                  </div>
+                )}
+
+                {activeDiscount && (
+                  <div className="checkout-savings-calculator" aria-label="Çegirma hisob-kitobi">
+                    <div className="checkout-calc-row">
+                      <span>Asl narx</span>
+                      <span>{activeDiscount.originalPriceText}</span>
+                    </div>
+                    <div className="checkout-calc-row is-discount">
+                      <span>
+                        Çegirma ({appliedPromo ? appliedPromo.code : appliedReferral?.code} · -
+                        {activeDiscount.discountPercent}%)
+                      </span>
+                      <strong>-{activeDiscount.savingsText}</strong>
+                    </div>
+                    <div className="checkout-calc-row is-total">
+                      <span>Yakuniy tölov</span>
+                      <strong>{activeDiscount.finalPriceText}</strong>
+                    </div>
                   </div>
                 )}
 

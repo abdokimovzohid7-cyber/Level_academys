@@ -112,9 +112,10 @@ export async function POST(request: NextRequest) {
     if (!claimed.ok) {
       return NextResponse.json({ error: claimed.error }, { status: 409 });
     }
-    const token = signAdminToken(claimed.displayLogin);
+    const token = signAdminToken(claimed.displayLogin, "admin");
     const response = NextResponse.json({
       ok: true,
+      role: "admin",
       displayLogin: claimed.displayLogin,
     });
     attachAdminSessionCookie(request, response, token);
@@ -123,25 +124,48 @@ export async function POST(request: NextRequest) {
 
   const verified = verifyAdminCredentials(login, password);
   if (verified.ok) {
-    const token = signAdminToken(verified.displayLogin);
-    const response = NextResponse.json({ ok: true, role: "admin", displayLogin: verified.displayLogin });
+    const token = signAdminToken(verified.displayLogin, "admin");
+    const response = NextResponse.json({
+      ok: true,
+      role: "admin",
+      displayLogin: verified.displayLogin,
+    });
     attachAdminSessionCookie(request, response, token);
     return response;
   }
 
   try {
     const normalized = login.trim().toLowerCase();
-    const teacherRef = getServerFirestore().collection("academy_teachers").doc(normalized);
+    const teacherRef = getServerFirestore()
+      .collection("academy_teachers")
+      .doc(normalized);
     const teacherSnap = await teacherRef.get();
     if (teacherSnap.exists) {
-      const teacher = teacherSnap.data() as { salt?: string; passwordHash?: string; displayName?: string; active?: boolean } | undefined;
+      const teacher = teacherSnap.data() as
+        | {
+            salt?: string;
+            passwordHash?: string;
+            displayName?: string;
+            active?: boolean;
+          }
+        | undefined;
       if (teacher?.active !== false && teacher?.salt && teacher?.passwordHash) {
         const derived = crypto.scryptSync(password, teacher.salt, 64);
         const expected = Buffer.from(teacher.passwordHash, "hex");
-        if (derived.length === expected.length && crypto.timingSafeEqual(derived, expected)) {
-          const displayLogin = typeof teacher.displayName === "string" && teacher.displayName.trim() ? teacher.displayName : login.trim();
+        if (
+          derived.length === expected.length &&
+          crypto.timingSafeEqual(derived, expected)
+        ) {
+          const displayLogin =
+            typeof teacher.displayName === "string" && teacher.displayName.trim()
+              ? teacher.displayName
+              : login.trim();
           const token = signAdminToken(displayLogin, "instructor");
-          const response = NextResponse.json({ ok: true, role: "instructor", displayLogin });
+          const response = NextResponse.json({
+            ok: true,
+            role: "instructor",
+            displayLogin,
+          });
           attachAdminSessionCookie(request, response, token);
           return response;
         }
@@ -149,8 +173,9 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("Teacher authentication unavailable:", error);
-    // Do not block normal Firebase student sign-in when the optional staff store is unavailable.
+    // Keep student Firebase sign-in working if optional staff store is not configured.
   }
+
   return NextResponse.json({ error: verified.error }, { status: 401 });
 }
 

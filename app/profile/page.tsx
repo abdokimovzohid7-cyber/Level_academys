@@ -10,8 +10,10 @@ import {
   BookOpen,
   Bookmark,
   Camera,
+  Candy,
   Check,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   Copy,
   Download,
@@ -19,6 +21,7 @@ import {
   EyeOff,
   FileDown,
   Flame,
+  Gamepad2,
   Gift,
   GraduationCap,
   Lock,
@@ -38,6 +41,7 @@ import {
   Trophy,
   User,
   X,
+  Zap,
 } from "lucide-react";
 import CertificateCardModal from "@/app/components/CertificateCardModal";
 import GamificationPanel from "@/app/components/GamificationPanel";
@@ -56,6 +60,7 @@ import {
   CourseInfo,
   QuizAttempt,
   computeCourseProgress,
+  computeLevelFromXp,
   expandCourseIdsWithBundles,
   formatSom,
   getAvatarGradient,
@@ -99,7 +104,9 @@ import {
   usePortalLessons,
   useReferralRecord,
   useUserGamification,
+  useWinterGameWallet,
 } from "@/lib/use-courses";
+import { getActiveGameCoupons } from "@/lib/winter-game-store";
 import { compressAvatarImageFile } from "@/lib/avatar-utils";
 
 type ProfileTab = "profile" | "courses" | "gamification" | "security";
@@ -118,12 +125,15 @@ function ProfileContent() {
   const bookmarks = useLessonBookmarks();
   const referral = useReferralRecord();
   const gamification = useUserGamification();
+  const winterWallet = useWinterGameWallet();
+  const activeWinterCoupons = winterWallet ? getActiveGameCoupons(winterWallet) : [];
   const { user, hydrated } = usePortalAuthState();
   const isScrolled = useStickyHeaderScrolled();
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMetaExpanded, setMobileMetaExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<ProfileTab>(
     initialTabParam === "courses"
       ? "courses"
@@ -479,10 +489,22 @@ function ProfileContent() {
   const initials = getUserInitials(name || user?.name);
   const selectedCourse =
     courses.find((c) => c.id === (user?.courseId ?? courseId)) ?? courses[0];
+  const unlockedCount = user
+    ? user.role === "instructor"
+      ? courses.length
+      : expandCourseIdsWithBundles(user.purchasedCourseIds).length
+    : 0;
+  const xpValue = gamification?.xp ?? 0;
+  const levelInfo = computeLevelFromXp(xpValue);
 
   return (
     <main className="profile-shell">
       <div className="site-background" aria-hidden="true" />
+
+      <div className="announcement">
+        <Sparkles size={14} /> Şaxsiy kabinet, kurslar va rasmiy sertifikatlar bir joyda{" "}
+        <ArrowRight size={14} />
+      </div>
 
       <header className={`site-header ${isScrolled ? "is-scrolled" : ""}`}>
         <Link
@@ -500,15 +522,11 @@ function ProfileContent() {
         <nav className="desktop-nav" aria-label="Asosiy navigatsiya">
           <Link href="/">Boş sahifa</Link>
           <Link href="/#courses">Kurslar</Link>
-          {user?.role === "instructor" && (
-            <>
-              <Link href="/admin">Admin paneli</Link>
-              <Link href="/portal">Ustoz paneli</Link>
-            </>
-          )}
-          <Link href="/profile" className="is-current-nav">
-            Profil
-          </Link>
+          <Link href="/teachers">Ustozlar</Link>
+          <Link href="/leaderboard">Reyting</Link>
+          <Link href="/xp">XP va Level</Link>
+          <Link href="/quiz">Interactive Quiz</Link>
+          <Link href="/certificates">Sertifikatlar</Link>
         </nav>
 
         <div className="header-actions">
@@ -551,6 +569,31 @@ function ProfileContent() {
           <Link href="/#courses" onClick={() => setMobileOpen(false)}>
             Kurslar
           </Link>
+          <Link href="/teachers" onClick={() => setMobileOpen(false)}>
+            Ustozlar
+          </Link>
+          <Link href="/leaderboard" onClick={() => setMobileOpen(false)}>
+            Reyting
+          </Link>
+          <Link href="/xp" onClick={() => setMobileOpen(false)}>
+            XP va Level
+          </Link>
+          <Link href="/quiz" onClick={() => setMobileOpen(false)}>
+            Interactive Quiz
+          </Link>
+          <Link href="/certificates" onClick={() => setMobileOpen(false)}>
+            Sertifikatlar
+          </Link>
+          <Link
+            href="/profile"
+            className="is-active-nav"
+            onClick={() => setMobileOpen(false)}
+          >
+            Mening profilim
+          </Link>
+          <Link href="/profile/settings" onClick={() => setMobileOpen(false)}>
+            Profil sozlamalari
+          </Link>
           {user?.role === "instructor" && (
             <>
               <Link href="/admin" onClick={() => setMobileOpen(false)}>
@@ -561,12 +604,6 @@ function ProfileContent() {
               </Link>
             </>
           )}
-          <Link href="/profile?tab=courses" onClick={() => setMobileOpen(false)}>
-            Mening kurslarim
-          </Link>
-          <Link href="/profile/settings" onClick={() => setMobileOpen(false)}>
-            Profil sozlamalari
-          </Link>
           <button
             className="mobile-theme-toggle"
             type="button"
@@ -642,8 +679,60 @@ function ProfileContent() {
               </div>
             )}
 
+            {/* Compact Responsive Telemetry Overview Strip (Desktop, Tablet & Ultra-Compact Mobile) */}
+            <section className="profile-kpi-strip" aria-label="Profil körsatkiçlari">
+              <div className="profile-kpi-card">
+                <span className="profile-kpi-label">
+                  <Zap size={14} /> Daraja va XP
+                </span>
+                <strong className="profile-kpi-value tabular-nums">
+                  {levelInfo.level}-daraja · {xpValue.toLocaleString("ru-RU")} XP
+                </strong>
+                <div className="profile-kpi-progress">
+                  <div
+                    className="profile-kpi-progress-fill"
+                    style={{ width: `${levelInfo.progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="profile-kpi-card">
+                <span className="profile-kpi-label">
+                  <BookOpen size={14} /> Faol kurslar
+                </span>
+                <strong className="profile-kpi-value tabular-nums">
+                  {unlockedCount} ta kurs
+                </strong>
+                <small className="profile-kpi-sub">{selectedCourse.title}</small>
+              </div>
+
+              <div className="profile-kpi-card">
+                <span className="profile-kpi-label">
+                  <Award size={14} /> Sertifikatlar
+                </span>
+                <strong className="profile-kpi-value tabular-nums">
+                  {certificates.length} ta hujjat
+                </strong>
+                <Link href="/certificates" className="profile-kpi-link">
+                  Sertifikatlar sahifasi <ArrowRight size={12} />
+                </Link>
+              </div>
+
+              <div className="profile-kpi-card">
+                <span className="profile-kpi-label">
+                  <Flame size={14} /> Kunlik seriya
+                </span>
+                <strong className="profile-kpi-value tabular-nums">
+                  {gamification?.streakDays ?? 0} kun
+                </strong>
+                <small className="profile-kpi-sub">
+                  Rekord: {gamification?.longestStreak ?? 0} kun
+                </small>
+              </div>
+            </section>
+
             <div className="profile-layout-grid">
-              {/* Left Sidebar: Avatar & Identity Summary */}
+              {/* Left Sidebar / Tablet Horizontal Header / Ultra-Compact Mobile Card */}
               <aside className="profile-identity-card">
                 <div className="profile-avatar-stage">
                   <div className="profile-avatar-circle-wrap">
@@ -699,122 +788,145 @@ function ProfileContent() {
                     <p>{user.email || user.contact}</p>
                     {user.email && user.contact && <small>{user.contact}</small>}
                   </div>
-                </div>
 
-                <div className="profile-palette-block">
-                  <span>Profil aylanasi rangi</span>
-                  <div className="profile-palette-swatches">
-                    {AVATAR_PRESETS.map((preset) => {
-                      const active = avatarTheme === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          className={`profile-swatch-lg ${active ? "is-active" : ""}`}
-                          style={{ background: preset.gradient }}
-                          onClick={() => handleAvatarPresetClick(preset.id)}
-                          aria-label={`${preset.label} rangini tanlaş`}
-                          title={preset.label}
-                        >
-                          {active && <Check size={14} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="profile-summary-list">
-                  <div className="profile-summary-item">
-                    <span>Asosiy yönaliş</span>
-                    <strong>{selectedCourse.title}</strong>
-                  </div>
-                  <div className="profile-summary-item">
-                    <span>Darslar holati</span>
-                    <strong>
-                      {user.role === "instructor"
-                        ? "Töliq Ustoz ruxsati"
-                        : expandCourseIdsWithBundles(user.purchasedCourseIds)
-                              .length > 0
-                          ? `Faol kurslar: ${expandCourseIdsWithBundles(user.purchasedCourseIds).length} ta`
-                          : "Tölov kutilmoqda"}
-                    </strong>
-                  </div>
-                  <div className="profile-summary-item">
-                    <span>Daraja va XP</span>
-                    <strong>
-                      {gamification?.level ?? 1}-daraja ·{" "}
-                      {(gamification?.xp ?? 0).toLocaleString("ru-RU")} XP
-                    </strong>
-                  </div>
-                  <div className="profile-summary-item">
-                    <span>Kunlik seriya</span>
-                    <strong className="profile-streak-val">
-                      <Flame size={14} /> {gamification?.streakDays ?? 0} kun
-                    </strong>
-                  </div>
-                  <div className="profile-summary-item">
-                    <span>Sertifikatlar</span>
-                    <strong>{certificates.length} ta</strong>
-                  </div>
-                </div>
-
-                {googleEmailConnected ? (
-                  <div className="profile-cloud-connected">
-                    <Cloud size={15} />
-                    <span>Markaziy baza ulandi: {googleEmailConnected}</span>
-                  </div>
-                ) : (
+                  {/* Mobile-only compact expand toggle to keep profile super concise above tabs */}
                   <button
                     type="button"
-                    disabled={googleSyncing}
-                    className="google-auth-btn is-compact"
-                    onClick={handleConnectGoogleSync}
+                    className="profile-mobile-collapse-btn"
+                    aria-expanded={mobileMetaExpanded}
+                    onClick={() => setMobileMetaExpanded((prev) => !prev)}
                   >
-                    <Cloud size={15} />
-                    {googleSyncing
-                      ? "Ulanmoqda..."
-                      : "Google bilan qurilmalararo sinxron"}
+                    <span>
+                      {mobileMetaExpanded
+                        ? "Qisqa körinişga ötiş"
+                        : "Profil rangi va amallar"}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className={mobileMetaExpanded ? "is-rotated" : ""}
+                    />
                   </button>
-                )}
+                </div>
 
-                <div className="profile-side-actions">
-                  {user.role === "instructor" ? (
-                    <Link
-                      href="/portal"
-                      className="button-primary auth-animated-btn"
-                    >
-                      <ShieldCheck size={16} className="btn-icon-pop" />
-                      Ustoz / Admin paneli
-                      <ArrowRight size={15} className="btn-icon-shift" />
-                    </Link>
+                <div
+                  className={`profile-identity-collapsible ${
+                    mobileMetaExpanded ? "is-expanded" : ""
+                  }`}
+                >
+                  <div className="profile-palette-block">
+                    <span>Profil aylanasi rangi</span>
+                    <div className="profile-palette-swatches">
+                      {AVATAR_PRESETS.map((preset) => {
+                        const active = avatarTheme === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            className={`profile-swatch-lg ${active ? "is-active" : ""}`}
+                            style={{ background: preset.gradient }}
+                            onClick={() => handleAvatarPresetClick(preset.id)}
+                            aria-label={`${preset.label} rangini tanlaş`}
+                            title={preset.label}
+                          >
+                            {active && <Check size={14} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="profile-summary-list">
+                    <div className="profile-summary-item">
+                      <span>Asosiy yönaliş</span>
+                      <strong>{selectedCourse.title}</strong>
+                    </div>
+                    <div className="profile-summary-item">
+                      <span>Darslar holati</span>
+                      <strong>
+                        {user.role === "instructor"
+                          ? "Töliq Ustoz ruxsati"
+                          : unlockedCount > 0
+                            ? `Faol kurslar: ${unlockedCount} ta`
+                            : "Tölov kutilmoqda"}
+                      </strong>
+                    </div>
+                    <div className="profile-summary-item">
+                      <span>Daraja va XP</span>
+                      <strong className="tabular-nums">
+                        {levelInfo.level}-daraja ·{" "}
+                        {xpValue.toLocaleString("ru-RU")} XP
+                      </strong>
+                    </div>
+                    <div className="profile-summary-item">
+                      <span>Kunlik seriya</span>
+                      <strong className="profile-streak-val tabular-nums">
+                        <Flame size={14} /> {gamification?.streakDays ?? 0} kun
+                      </strong>
+                    </div>
+                    <div className="profile-summary-item">
+                      <span>Sertifikatlar</span>
+                      <strong className="tabular-nums">{certificates.length} ta</strong>
+                    </div>
+                  </div>
+
+                  {googleEmailConnected ? (
+                    <div className="profile-cloud-connected">
+                      <Cloud size={15} />
+                      <span>Markaziy baza ulandi: {googleEmailConnected}</span>
+                    </div>
                   ) : (
-                    <Link
-                      href={`/courses/${selectedCourse.id}`}
-                      className="button-primary auth-animated-btn"
+                    <button
+                      type="button"
+                      disabled={googleSyncing}
+                      className="google-auth-btn is-compact"
+                      onClick={handleConnectGoogleSync}
                     >
-                      <BookOpen size={16} className="btn-icon-pop" />
-                      Tanlangan kurs darslari
-                      <ArrowRight size={15} className="btn-icon-shift" />
-                    </Link>
+                      <Cloud size={15} />
+                      {googleSyncing
+                        ? "Ulanmoqda..."
+                        : "Google bilan qurilmalararo sinxron"}
+                    </button>
                   )}
-                  <Link
-                    href="/profile/settings"
-                    className="header-login auth-animated-btn"
-                  >
-                    <SlidersHorizontal size={15} />
-                    Profil sozlamalari
-                  </Link>
-                  <Link href="/" className="header-login auth-animated-btn">
-                    <ArrowLeft size={15} className="btn-icon-back" />
-                    Boş sahifaga qaytiş
-                  </Link>
-                  <button
-                    type="button"
-                    className="profile-signout-btn"
-                    onClick={handleSignOut}
-                  >
-                    <LogOut size={15} /> Hisobdan çiqiş
-                  </button>
+
+                  <div className="profile-side-actions">
+                    {user.role === "instructor" ? (
+                      <Link
+                        href="/portal"
+                        className="button-primary auth-animated-btn"
+                      >
+                        <ShieldCheck size={16} className="btn-icon-pop" />
+                        Ustoz / Admin paneli
+                        <ArrowRight size={15} className="btn-icon-shift" />
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/courses/${selectedCourse.id}`}
+                        className="button-primary auth-animated-btn"
+                      >
+                        <BookOpen size={16} className="btn-icon-pop" />
+                        Tanlangan kurs darslari
+                        <ArrowRight size={15} className="btn-icon-shift" />
+                      </Link>
+                    )}
+                    <Link
+                      href="/profile/settings"
+                      className="header-login auth-animated-btn"
+                    >
+                      <SlidersHorizontal size={15} />
+                      Profil sozlamalari
+                    </Link>
+                    <Link href="/" className="header-login auth-animated-btn">
+                      <ArrowLeft size={15} className="btn-icon-back" />
+                      Boş sahifaga qaytiş
+                    </Link>
+                    <button
+                      type="button"
+                      className="profile-signout-btn"
+                      onClick={handleSignOut}
+                    >
+                      <LogOut size={15} /> Hisobdan çiqiş
+                    </button>
+                  </div>
                 </div>
               </aside>
 
@@ -828,7 +940,8 @@ function ProfileContent() {
                     className={`profile-tab-btn ${activeTab === "profile" ? "is-active" : ""}`}
                     onClick={() => setActiveTab("profile")}
                   >
-                    <SlidersHorizontal size={15} /> Şaxsiy ma’lumotlar
+                    <SlidersHorizontal size={15} />
+                    <span>Şaxsiy ma’lumotlar</span>
                   </button>
                   <button
                     type="button"
@@ -837,7 +950,8 @@ function ProfileContent() {
                     className={`profile-tab-btn ${activeTab === "courses" ? "is-active" : ""}`}
                     onClick={() => setActiveTab("courses")}
                   >
-                    <BookOpen size={15} /> Kurslar va tölov
+                    <BookOpen size={15} />
+                    <span>Kurslar va tölov</span>
                   </button>
                   <button
                     type="button"
@@ -846,7 +960,8 @@ function ProfileContent() {
                     className={`profile-tab-btn ${activeTab === "gamification" ? "is-active" : ""}`}
                     onClick={() => setActiveTab("gamification")}
                   >
-                    <Trophy size={15} /> Yutuqlar va Reyting
+                    <Trophy size={15} />
+                    <span>Yutuqlar va Reyting</span>
                   </button>
                   {user.role === "student" && (
                     <button
@@ -856,14 +971,16 @@ function ProfileContent() {
                       className={`profile-tab-btn ${activeTab === "security" ? "is-active" : ""}`}
                       onClick={() => setActiveTab("security")}
                     >
-                      <Lock size={15} /> Xavfsizlik
+                      <Lock size={15} />
+                      <span>Xavfsizlik</span>
                     </button>
                   )}
                 </div>
 
                 {activeTab === "profile" && (
                   <form
-                    className="profile-form-body"
+                    key="tab-profile"
+                    className="profile-form-body profile-tab-stage"
                     onSubmit={handleSaveProfile}
                     noValidate
                   >
@@ -1090,7 +1207,7 @@ function ProfileContent() {
                 )}
 
                 {activeTab === "courses" && (
-                  <div className="profile-courses-body">
+                  <div key="tab-courses" className="profile-courses-body profile-tab-stage">
                     <div className="profile-section-head">
                       <span className="section-kicker">02 / KURSLAR VA TÖLOV</span>
                       <h2>Kurs darslariga umrbod kiriş</h2>
@@ -1109,10 +1226,69 @@ function ProfileContent() {
                           Humo yoki Visa orqali 1 martalik tölov qilganingizdan
                           söng barça darslar umrbod oçiladi va kursni 100%
                           tugallagaç rasmiy Sertifikat beriladi. Kompyuter
-                          savodxonligi harid qilinsa, Office dasturlari BEPUL
+                          savodxonligi xarid qilinsa, Office dasturlari BEPUL
                           qöşiladi!
                         </p>
                       </div>
+                    </div>
+
+                    <div className="profile-winter-game-card">
+                      <div className="profile-winter-game-head">
+                        <div>
+                          <span className="section-kicker">
+                            <Gamepad2 size={13} /> YANGI YIL KURYERI 3D · 1-YANVAR AKSIYASI
+                          </span>
+                          <h3 style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <Candy size={18} style={{ color: "#fb7185", flexShrink: 0 }} />
+                            <span>
+                              Balans: {(winterWallet?.coins ?? 0).toLocaleString("ru-RU")} şirinlik
+                              {activeWinterCoupons.length > 0 &&
+                                ` · ${activeWinterCoupons.length} ta faol promokod`}
+                            </span>
+                          </h3>
+                          <p>
+                            3D Coca-Cola bayram çanasi öyinida şirinliklar yiğing va istalgan kurs
+                            yoki paket uçun <strong>3% – 20% promokod</strong> oling.
+                          </p>
+                        </div>
+                        <Link
+                          href="/winter-game"
+                          className="button-primary auth-animated-btn"
+                        >
+                          <Gamepad2 size={15} /> Öyinni oçiş <ArrowRight size={14} />
+                        </Link>
+                      </div>
+
+                      {winterWallet && winterWallet.redeemedCoupons.length > 0 && (
+                        <div className="profile-winter-coupons-row">
+                          {winterWallet.redeemedCoupons.slice(0, 6).map((c) => (
+                            <div
+                              key={c.id}
+                              className={`profile-winter-coupon-pill ${c.usedAt ? "is-used" : ""}`}
+                            >
+                              <code>{c.code}</code>
+                              <span>-{c.discountPercent}%</span>
+                              <small>{c.usedAt ? "İşlatilgan" : "Faol"}</small>
+                              {!c.usedAt && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await navigator.clipboard.writeText(c.code);
+                                      setCopiedGiftCode(c.code);
+                                      setTimeout(() => setCopiedGiftCode(null), 1800);
+                                    } catch {
+                                      // ignore
+                                    }
+                                  }}
+                                >
+                                  {copiedGiftCode === c.code ? <Check size={12} /> : <Copy size={12} />}
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className="profile-voucher-card">
@@ -1265,7 +1441,7 @@ function ProfileContent() {
                                   : isUnlocked
                                     ? "Umrbod kiriş faol — yuklangan darslar va 20 talik testlar oçiq"
                                     : course.id === "computer"
-                                      ? "1 marta tölov · Harid qilinsa Office dasturlari BEPUL qöşiladi"
+                                      ? "1 marta tölov · Xarid qilinsa Office dasturlari BEPUL qöşiladi"
                                       : "1 marta tölov · Yuklangan darslarni köriş uçun faollaştiring"}
                               </small>
 
@@ -1461,7 +1637,7 @@ function ProfileContent() {
                 )}
 
                 {activeTab === "gamification" && (
-                  <div className="profile-gamification-body">
+                  <div key="tab-gamification" className="profile-gamification-body profile-tab-stage">
                     <div className="profile-section-head">
                       <span className="section-kicker">
                         03 / GAMIFIKATSIYA VA REYTING
@@ -1470,7 +1646,7 @@ function ProfileContent() {
                       <p>
                         Har bir tugallangan videodars, 20 talik test va olingan
                         sertifikat uçun XP ball yiğing hamda kunlik seriyangizni
-                        oshiring.
+                        oşiring.
                       </p>
                     </div>
                     <GamificationPanel user={user} />
@@ -1479,7 +1655,8 @@ function ProfileContent() {
 
                 {activeTab === "security" && user.role === "student" && (
                   <form
-                    className="profile-form-body"
+                    key="tab-security"
+                    className="profile-form-body profile-tab-stage"
                     onSubmit={handleUpdatePassword}
                     noValidate
                   >

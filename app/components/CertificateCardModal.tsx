@@ -109,7 +109,7 @@ export default function CertificateCardModal({
   const handleShare = async () => {
     const outcome = await shareOrCopyCertificateLink(certificate);
     if (outcome === "shared") {
-      setShareLabel("Ulashildi!");
+      setShareLabel("Ulaşildi!");
     } else if (outcome === "copied") {
       setShareLabel("Havola nusxalandi!");
     }
@@ -247,7 +247,7 @@ export default function CertificateCardModal({
               onClick={handleShare}
             >
               {shareLabel ? <Check size={15} /> : <Share2 size={15} />}{" "}
-              {shareLabel || "Ulashiş"}
+              {shareLabel || "Ulaşiş"}
             </button>
             <button
               type="button"

@@ -125,7 +125,10 @@ export function verifyAdminCredentials(
   return { ok: true, displayLogin: claimed.displayLogin };
 }
 
-export function signAdminToken(displayLogin: string, role: "admin" | "instructor" = "admin"): string {
+export function signAdminToken(
+  displayLogin: string,
+  role: "admin" | "instructor" = "admin",
+): string {
   const payload = Buffer.from(
     JSON.stringify({
       sub: displayLogin,
@@ -141,7 +144,11 @@ export function signAdminToken(displayLogin: string, role: "admin" | "instructor
   return `${payload}.${sig}`;
 }
 
-export function verifyAdminToken(token: string): { valid: boolean; login?: string; role?: "admin" | "instructor" } {
+export function verifyAdminToken(token: string): {
+  valid: boolean;
+  login?: string;
+  role?: "admin" | "instructor";
+} {
   const parts = token.split(".");
   if (parts.length !== 2) return { valid: false };
   const [payload, sig] = parts;

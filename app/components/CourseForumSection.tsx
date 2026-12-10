@@ -198,8 +198,8 @@ export default function CourseForumSection({
             {course.title} hamjamiyati ({posts.length})
           </h2>
           <p>
-            Kurs böyiça tajriba almaşing, foydali maslahatlar ulashing yoki
-            boshqa öquvçilar hamda ustozdan javob oling.
+            Kurs böyiça tajriba almaşing, foydali maslahatlar ulaşing yoki
+            boşqa öquvçilar hamda ustozdan javob oling.
           </p>
         </div>
         {user ? (
@@ -257,7 +257,7 @@ export default function CourseForumSection({
               rows={3}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Mavzuni tushunarli yozing — ustoz va kursdoshlar javob berishadi..."
+              placeholder="Mavzuni tuşunarli yozing — ustoz va kursdoşlar javob berişadi..."
               maxLength={2000}
               required
             />
@@ -492,7 +492,7 @@ export default function CourseForumSection({
                       </form>
                     ) : (
                       <p className="forum-replies-signin">
-                        Javob yozish uçun{" "}
+                        Javob yoziş uçun{" "}
                         <Link href={`/login?redirect=/courses/${course.id}`}>
                           hisobingizga kiring
                         </Link>

@@ -130,7 +130,7 @@ export async function processTelegramCallbackQuery(
     await answerCallback(
       botToken,
       callbackQuery.id,
-      "⛔ Faqat admin tasdiqlashi mumkin.",
+      "⛔ Faqat admin tasdiqlaşi mumkin.",
     );
     return null;
   }
